@@ -495,7 +495,60 @@
       </div>
     </div>
   </div>
+<!-- ================= MY KID PROFILE MODAL (NEWBORN & KIDS) ================= -->
+  <div id="kid-profile-modal" onclick="closeKidProfileModal()" class="fixed inset-0 bg-black/70 z-40 hidden flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border-2 border-pink-200">
+      <div class="flex justify-between items-center border-b px-4 py-3 bg-gradient-to-r from-pink-50 to-purple-50 shrink-0">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-pink-700">👶 သားလေး / သမီးလေး Profile</h3>
+          <p class="text-[10px] text-gray-600 font-bold">ကလေးအသက်နှင့် ကွက်တိဖြစ်မည့် ပစ္စည်းများ အလိုအလျောက် စစ်ပေးမည်</p>
+        </div>
+        <button type="button" onclick="closeKidProfileModal()" class="text-gray-400 hover:text-gray-800 text-xl font-bold px-1">✕</button>
+      </div>
 
+      <div class="p-3.5 space-y-3 overflow-y-auto flex-1">
+        <div class="bg-pink-50/60 border border-pink-200 rounded-2xl p-3 space-y-2.5">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label class="text-xs font-extrabold text-gray-800">ကလေးနာမည် (မထည့်လည်းရပါသည်)</label>
+              <button type="button" onclick="setKidProfileUnnamed()" class="text-[10px] font-extrabold text-pink-700 bg-white border border-pink-200 hover:bg-pink-100 px-2 py-0.5 rounded-full">
+                🍼 နာမည်မပေးရသေးပါ
+              </button>
+            </div>
+            <input type="text" id="kp-name-input" placeholder="ဥပမာ - သားသား မင်းခန့် (မပေးရသေးပါက အလွတ်ထားပါ)" class="w-full border border-pink-200 bg-white rounded-xl px-3 py-2 text-xs font-bold text-gray-800 focus:outline-none focus:border-pink-500">
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-gray-800 mb-1">ကျား / မ</label>
+            <div id="kp-gender-bar" class="grid grid-cols-3 gap-1.5"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold text-gray-800 mb-1">ကလေးအသက် / Size ရွေးပါ</label>
+            <div id="kp-age-bar" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="saveKidProfileForm()" class="flex-1 bg-pink-600 hover:bg-pink-700 text-white font-extrabold py-2 px-3 rounded-xl text-xs shadow-sm">
+              💖 Profile သိမ်းပြီး ကွက်တိပစ္စည်းကြည့်မည်
+            </button>
+            <button type="button" id="kp-delete-btn" onclick="clearKidProfile()" class="hidden bg-white hover:bg-gray-100 text-gray-600 border border-gray-300 font-extrabold py-2 px-3 rounded-xl text-xs">
+              🗑️ ဖျက်
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p id="kp-matched-title" class="text-xs font-extrabold text-gray-900">👶 ကွက်တိပစ္စည်းများ</p>
+            <span id="kp-matched-count" class="text-[11px] font-extrabold text-pink-600">0 မျိုး</span>
+          </div>
+          <div id="kp-filter-tabs" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <div id="kp-matched-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
   <!-- ================= CUSTOMER ORDER HISTORY IMAGE LIGHTBOX ================= -->
   <div id="cust-order-img-lightbox" onclick="closeCustOrderImgLightbox()" class="fixed inset-0 bg-black/90 z-50 hidden flex flex-col items-center justify-center p-4 backdrop-blur-sm">
     <button type="button" onclick="closeCustOrderImgLightbox()" class="fixed noti-safe-top right-3 z-50 bg-white/20 hover:bg-white/35 text-white w-10 h-10 rounded-full flex items-center justify-center text-xl font-bold shadow-lg">✕</button>
@@ -2064,6 +2117,11 @@
           closeOutfitBoardModal();
           return;
         }
+        const kidProfileModal = document.getElementById('kid-profile-modal');
+        if (kidProfileModal && !kidProfileModal.classList.contains('hidden')) {
+          closeKidProfileModal();
+          return;
+        }
         const sizeModal = document.getElementById('size-calc-modal');
         if (sizeModal && !sizeModal.classList.contains('hidden')) {
           sizeModal.classList.add('hidden');
@@ -2809,6 +2867,7 @@
     function renderCategoryBar() {
       const bar = document.getElementById('category-bar');
       if (!bar) return;
+      renderKidProfileBanner();
       const outfitBtnHtml = centralSettings.outfitBoardEnabled !== false
         ? `<button type="button" onclick="openOutfitBoardModal(-1)" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition">👕 တွဲဝတ်ကြည့်</button>`
         : '';
@@ -2826,6 +2885,278 @@
       }).join('');
     }
 
+    // ==================== 👶 MY KID PROFILE (NEWBORN & KIDS) ====================
+    const KID_PROFILE_STORAGE_KEY = 'minitrend_kid_profile_v1';
+    let kidProfileDraft = { name: '', gender: 'unisex', ageMode: 'size_idx', sizeIdx: 0 };
+    let kidProfileFilterTab = 'အားလုံး';
+
+    function loadKidProfile() {
+      try {
+        const raw = localStorage.getItem(KID_PROFILE_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return null;
+        return {
+          name: String(parsed.name || '').trim(),
+          gender: ['boy', 'girl', 'unisex'].includes(parsed.gender) ? parsed.gender : 'unisex',
+          ageMode: parsed.ageMode === 'newborn_soon' ? 'newborn_soon' : 'size_idx',
+          sizeIdx: Math.max(0, Math.min(SIZE_LABELS.length - 1, Number(parsed.sizeIdx) || 0))
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function getKidProfileDisplayInfo(prof) {
+      const p = prof || { name: '', gender: 'unisex', ageMode: 'size_idx', sizeIdx: 0 };
+      const newbornIdx = Math.max(0, SIZE_LABELS.findIndex(s => s.includes('၀ - ၆')));
+      const effectiveSizeIdx = p.ageMode === 'newborn_soon' ? newbornIdx : Math.max(0, Math.min(SIZE_LABELS.length - 1, Number(p.sizeIdx) || 0));
+      const isNewborn = p.ageMode === 'newborn_soon' || effectiveSizeIdx === newbornIdx;
+      const cleanName = String(p.name || '').trim();
+
+      let titleText = '';
+      if (cleanName) {
+        if (p.gender === 'boy') titleText = `👦 သားလေး ${cleanName}`;
+        else if (p.gender === 'girl') titleText = `👧 သမီးလေး ${cleanName}`;
+        else titleText = `👶 ပူတူးလေး ${cleanName}`;
+      } else {
+        if (p.gender === 'boy') titleText = '👦 မွေးကင်းစ သားသားလေး 🍼';
+        else if (p.gender === 'girl') titleText = '👧 မွေးကင်းစ မီးမီးလေး 🍼';
+        else titleText = '👶 မွေးကင်းစ ပူတူးလေး 🍼';
+      }
+
+      const ageText = p.ageMode === 'newborn_soon'
+        ? 'မကြာခင် မွေးမည်'
+        : (SIZE_LABELS[effectiveSizeIdx] || '၀ - ၆ လ');
+
+      return { titleText, ageText, effectiveSizeIdx, isNewborn };
+    }
+
+    function getKidProfileMatchedProducts(prof) {
+      const info = getKidProfileDisplayInfo(prof);
+      const all = getCustomerBuyBoxProducts(info.effectiveSizeIdx);
+      return all.filter(p => {
+        if (AGE_REQUIRED_CATS.includes(p.category)) {
+          return (p.prices[info.effectiveSizeIdx] || 0) > 0 && (p.stocks[info.effectiveSizeIdx] || 0) > 0;
+        }
+        if (info.isNewborn) {
+          const text = `${p.category || ''} ${p.name || ''}`;
+          return (p.totalStock || 0) > 0 && /diaper|wipe|newborn|nb|မွေးကင်းစ|ဒိုက်ပါ|တစ်ရှူး/i.test(text);
+        }
+        return false;
+      });
+    }
+
+    function renderKidProfileBanner() {
+      const bar = document.getElementById('category-bar');
+      if (!bar || !bar.parentNode) return;
+      let host = document.getElementById('kid-profile-banner-host');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'kid-profile-banner-host';
+        host.className = 'mb-2';
+        bar.parentNode.insertBefore(host, bar);
+      }
+      const saved = loadKidProfile();
+      if (!saved) {
+        host.innerHTML = `
+          <div onclick="openKidProfileModal()" class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-pink-50 via-rose-50 to-purple-50 border border-pink-200 cursor-pointer hover:border-pink-400 transition">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-pink-800 truncate">👶 သားလေး / သမီးလေး Profile ထည့်မည်</p>
+              <p class="text-[10px] text-gray-600 font-bold truncate">မွေးကင်းစ (နာမည်မပေးရသေး) မှ ၉ နှစ်အထိ ကွက်တိ Size စစ်ကြည့်ရန်</p>
+            </div>
+            <span class="bg-pink-600 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-full shrink-0 shadow-sm">+ ထည့်မည်</span>
+          </div>
+        `;
+        return;
+      }
+      const info = getKidProfileDisplayInfo(saved);
+      const matched = getKidProfileMatchedProducts(saved);
+      host.innerHTML = `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-pink-100/80 via-rose-50 to-purple-100/70 border-2 border-pink-300 shadow-xs">
+          <div onclick="openKidProfileModal()" class="min-w-0 flex-1 cursor-pointer">
+            <p class="text-[10px] font-extrabold text-pink-700">မင်္ဂလာပါ မေမေ! 💖</p>
+            <p class="text-xs font-extrabold text-gray-900 truncate">${escapeHtml(info.titleText)} <span class="text-pink-700">(${escapeHtml(info.ageText)})</span></p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openKidProfileModal()" class="bg-pink-600 hover:bg-pink-700 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm">
+              👀 ကွက်တိ (${matched.length})
+            </button>
+            <button type="button" onclick="openKidProfileModal()" class="bg-white hover:bg-pink-50 text-gray-700 border border-pink-200 text-[11px] font-extrabold px-2 py-1 rounded-full">
+              ✏️
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function openKidProfileModal() {
+      const saved = loadKidProfile();
+      kidProfileDraft = saved
+        ? { ...saved }
+        : { name: '', gender: 'unisex', ageMode: 'size_idx', sizeIdx: 0 };
+      kidProfileFilterTab = 'အားလုံး';
+      const nameEl = document.getElementById('kp-name-input');
+      if (nameEl) nameEl.value = kidProfileDraft.name || '';
+      const delBtn = document.getElementById('kp-delete-btn');
+      if (delBtn) delBtn.classList.toggle('hidden', !saved);
+      renderKidProfileModalForm();
+      renderKidProfileMatchedSection();
+      document.getElementById('kid-profile-modal')?.classList.remove('hidden');
+      pushAppOverlayState('kid_profile');
+    }
+
+    function closeKidProfileModal() {
+      document.getElementById('kid-profile-modal')?.classList.add('hidden');
+    }
+
+    function setKidProfileUnnamed() {
+      kidProfileDraft.name = '';
+      const nameEl = document.getElementById('kp-name-input');
+      if (nameEl) nameEl.value = '';
+      renderKidProfileMatchedSection();
+    }
+
+    function selectKidProfileGender(g) {
+      kidProfileDraft.gender = g;
+      renderKidProfileModalForm();
+      renderKidProfileMatchedSection();
+    }
+
+    function selectKidProfileAge(mode, idx) {
+      kidProfileDraft.ageMode = mode;
+      kidProfileDraft.sizeIdx = idx;
+      kidProfileFilterTab = 'အားလုံး';
+      renderKidProfileModalForm();
+      renderKidProfileMatchedSection();
+    }
+
+    function renderKidProfileModalForm() {
+      const genderBar = document.getElementById('kp-gender-bar');
+      if (genderBar) {
+        const gOpts = [
+          { id: 'boy', label: '👦 သားလေး' },
+          { id: 'girl', label: '👧 သမီးလေး' },
+          { id: 'unisex', label: '👶 မသိသေး / အကုန်' }
+        ];
+        genderBar.innerHTML = gOpts.map(o => {
+          const active = kidProfileDraft.gender === o.id;
+          return `<button type="button" onclick="selectKidProfileGender('${o.id}')" class="${active ? 'bg-pink-600 text-white shadow-sm' : 'bg-white text-gray-700 border border-pink-200 hover:bg-pink-50'} py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition">${o.label}</button>`;
+        }).join('');
+      }
+
+      const ageBar = document.getElementById('kp-age-bar');
+      if (ageBar) {
+        const soonActive = kidProfileDraft.ageMode === 'newborn_soon';
+        const soonBtn = `<button type="button" onclick="selectKidProfileAge('newborn_soon', 0)" class="${soonActive ? 'bg-purple-600 text-white shadow-sm' : 'bg-white text-purple-800 border border-purple-200 hover:bg-purple-50'} px-2.5 py-1 rounded-full text-[11px] font-extrabold transition">🤰 မကြာခင် မွေးမည်</button>`;
+        const sizeBtns = SIZE_DISPLAY_ORDER.map(i => {
+          const active = kidProfileDraft.ageMode === 'size_idx' && Number(kidProfileDraft.sizeIdx) === i;
+          const lbl = SIZE_LABELS[i].includes('၀ - ၆') ? `${SIZE_LABELS[i]} (မွေးကင်းစ)` : SIZE_LABELS[i];
+          return `<button type="button" onclick="selectKidProfileAge('size_idx', ${i})" class="${active ? 'bg-pink-600 text-white shadow-sm' : 'bg-white text-gray-700 border border-pink-200 hover:bg-pink-50'} px-2.5 py-1 rounded-full text-[11px] font-extrabold transition">${escapeHtml(lbl)}</button>`;
+        }).join('');
+        ageBar.innerHTML = soonBtn + sizeBtns;
+      }
+    }
+
+    function saveKidProfileForm() {
+      const nameEl = document.getElementById('kp-name-input');
+      kidProfileDraft.name = nameEl ? String(nameEl.value || '').trim() : '';
+      try {
+        localStorage.setItem(KID_PROFILE_STORAGE_KEY, JSON.stringify(kidProfileDraft));
+      } catch (e) {}
+      const delBtn = document.getElementById('kp-delete-btn');
+      if (delBtn) delBtn.classList.remove('hidden');
+      renderKidProfileBanner();
+      renderKidProfileMatchedSection();
+      const info = getKidProfileDisplayInfo(kidProfileDraft);
+      showBannerNoti('💖 Profile သိမ်းပြီးပါပြီ', `${info.titleText} (${info.ageText}) အတွက် ကွက်တိပစ္စည်းများ စစ်ပြထားပါပြီ။`);
+    }
+
+    function clearKidProfile() {
+      try {
+        localStorage.removeItem(KID_PROFILE_STORAGE_KEY);
+      } catch (e) {}
+      kidProfileDraft = { name: '', gender: 'unisex', ageMode: 'size_idx', sizeIdx: 0 };
+      const nameEl = document.getElementById('kp-name-input');
+      if (nameEl) nameEl.value = '';
+      const delBtn = document.getElementById('kp-delete-btn');
+      if (delBtn) delBtn.classList.add('hidden');
+      renderKidProfileBanner();
+      renderKidProfileMatchedSection();
+      showBannerNoti('🗑️ Profile ဖျက်ပြီးပါပြီ', 'ကလေး Profile ကို ဖျက်လိုက်ပါပြီ။');
+    }
+
+    function selectKidProfileFilterTab(tabName) {
+      kidProfileFilterTab = tabName;
+      renderKidProfileMatchedSection();
+    }
+
+    function openProductFromKidProfile(prodId, sizeIdx) {
+      closeKidProfileModal();
+      openProductModal(prodId, sizeIdx);
+    }
+
+    function renderKidProfileMatchedSection() {
+      const nameEl = document.getElementById('kp-name-input');
+      const liveDraft = {
+        ...kidProfileDraft,
+        name: nameEl ? String(nameEl.value || '').trim() : kidProfileDraft.name
+      };
+      const info = getKidProfileDisplayInfo(liveDraft);
+      const matched = getKidProfileMatchedProducts(liveDraft);
+
+      const titleEl = document.getElementById('kp-matched-title');
+      const countEl = document.getElementById('kp-matched-count');
+      if (titleEl) titleEl.innerText = `${info.titleText} (${info.ageText}) အတွက်`;
+      if (countEl) countEl.innerText = `${matched.length} မျိုး`;
+
+      const tabs = info.isNewborn
+        ? ['အားလုံး', 'ဝမ်းဆက်', 'ဦးထုတ်', 'မွေးကင်းစ အသုံးအဆောင်']
+        : ['အားလုံး', 'ဝမ်းဆက်', 'အင်္ကျီ', 'ဘောင်းဘီ', 'ဖိနပ်', 'ဦးထုတ်'];
+      if (!tabs.includes(kidProfileFilterTab)) kidProfileFilterTab = 'အားလုံး';
+
+      const tabBar = document.getElementById('kp-filter-tabs');
+      if (tabBar) {
+        tabBar.innerHTML = tabs.map(t => {
+          const active = t === kidProfileFilterTab;
+          return `<button type="button" onclick="selectKidProfileFilterTab('${escapeHtml(t)}')" class="${active ? 'bg-pink-600 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-pink-50'} px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 transition">${escapeHtml(t)}</button>`;
+        }).join('');
+      }
+
+      const filtered = matched.filter(p => {
+        if (kidProfileFilterTab === 'အားလုံး') return true;
+        if (kidProfileFilterTab === 'မွေးကင်းစ အသုံးအဆောင်') return !AGE_REQUIRED_CATS.includes(p.category);
+        return p.category === kidProfileFilterTab;
+      });
+
+      const grid = document.getElementById('kp-matched-grid');
+      if (!grid) return;
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="col-span-2 sm:col-span-3 text-center text-xs text-gray-500 font-bold py-6">ဤအမျိုးအစားအတွက် လက်ကျန်ပစ္စည်း မရှိသေးပါ။</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const useSizeIdx = AGE_REQUIRED_CATS.includes(p.category) ? info.effectiveSizeIdx : -1;
+        const rawImg = (p.colors && p.colors[0] && p.colors[0].image) ? p.colors[0].image : './icon.png?v=3';
+        const thumbUrl = getSizedImageUrl(rawImg, 300);
+        const prInfo = getEffectivePricing(p, useSizeIdx);
+        const price = prInfo.salePrice || p.minPrice || 0;
+        const stk = useSizeIdx >= 0 ? (p.stocks[useSizeIdx] || 0) : (p.totalStock || 0);
+        return `
+          <div onclick="openProductFromKidProfile(${p.id}, ${useSizeIdx})" class="p-2 rounded-2xl border border-pink-100 bg-white hover:border-pink-400 shadow-xs cursor-pointer transition flex flex-col">
+            <div class="aspect-square rounded-xl bg-white overflow-hidden border border-gray-100">
+              <img src="${escapeHtml(thumbUrl)}" loading="lazy" alt="${escapeHtml(p.name)}" class="w-full h-full object-contain p-1">
+            </div>
+            <p class="text-[11px] font-extrabold text-gray-900 line-clamp-2 mt-1.5 leading-snug">${escapeHtml(p.name)}</p>
+            <div class="mt-auto pt-1 flex items-center justify-between gap-1">
+              <span class="text-xs font-extrabold text-pink-600">${price.toLocaleString()} Ks</span>
+              <span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">ကျန် ${stk}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
     function selectCategory(cat) {
       const wasHome = selectedCategory === 'အားလုံး';
       selectedCategory = cat;
