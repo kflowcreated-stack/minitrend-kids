@@ -298,7 +298,10 @@
       </div>
       <div class="p-4 sm:p-5 space-y-3.5">
         <div>
-          <span id="pm-category" class="text-[11px] font-extrabold text-pink-600 bg-pink-50 px-2.5 py-0.5 rounded-full"></span>
+          <div class="flex items-center justify-between gap-2">
+            <span id="pm-category" class="text-[11px] font-extrabold text-pink-600 bg-pink-50 px-2.5 py-0.5 rounded-full"></span>
+            <button type="button" id="pm-save-btn" onclick="toggleSaveCurrentModalProduct()" class="border border-pink-200 bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-extrabold px-3 py-1 rounded-full flex items-center gap-1 transition shrink-0">🤍 Save</button>
+          </div>
           <h2 id="pm-name" class="text-base sm:text-lg font-extrabold text-gray-900 mt-1.5"></h2>
           <div class="flex items-baseline gap-2 mt-1">
             <span id="pm-price" class="text-xl font-extrabold text-pink-600">0 ကျပ်</span>
@@ -363,9 +366,10 @@
         <button type="button" onclick="closeCartModal()" class="text-gray-400 hover:text-gray-800 text-xl font-bold px-1">✕</button>
       </div>
 
-      <div class="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl">
-        <button type="button" id="cm-tab-cart" onclick="switchCartTab('cart')" class="py-2 rounded-lg text-xs font-extrabold bg-pink-600 text-white shadow-sm">🛍️ ခြင်းတောင်း (<span id="cm-cart-num">0</span>)</button>
-        <button type="button" id="cm-tab-orders" onclick="switchCartTab('orders')" class="py-2 rounded-lg text-xs font-bold text-gray-700">📦 မှာထားသောအော်ဒါ (<span id="cm-orders-num">0</span>)</button>
+      <div class="grid grid-cols-3 gap-1 bg-gray-100 p-1 rounded-xl">
+        <button type="button" id="cm-tab-cart" onclick="switchCartTab('cart')" class="py-2 px-1 rounded-lg text-[11px] sm:text-xs font-extrabold bg-pink-600 text-white shadow-sm truncate">🛍️ ခြင်းတောင်း (<span id="cm-cart-num">0</span>)</button>
+        <button type="button" id="cm-tab-saved" onclick="switchCartTab('saved')" class="py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold text-gray-700 truncate">❤️ Save (<span id="cm-saved-num">0</span>)</button>
+        <button type="button" id="cm-tab-orders" onclick="switchCartTab('orders')" class="py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold text-gray-700 truncate">📦 အော်ဒါ (<span id="cm-orders-num">0</span>)</button>
       </div>
 
       <div id="cm-panel-cart" class="space-y-4">
@@ -405,6 +409,12 @@
               ✅ အော်ဒါတင်မည် (အိမ်ရောက်ငွေချေ)
             </button>
           </form>
+        </div>
+      </div>
+
+      <div id="cm-panel-saved" class="hidden space-y-2.5">
+        <div id="saved-items-list" class="space-y-2.5">
+          <p class="text-xs text-gray-400 text-center py-8">❤️ Save ထားသော ပစ္စည်း မရှိသေးပါ</p>
         </div>
       </div>
 
@@ -2480,6 +2490,7 @@
       if (APP_ROLE !== 'admin') {
         renderSubFilterBar();
         renderProductsGrid();
+        renderSavedItemsList();
         if (lastCalculatedSizeIdx >= 0 && !document.getElementById('size-calc-modal').classList.contains('hidden')) {
           renderSizeCalcMatchedProducts(lastCalculatedSizeIdx);
         }
@@ -2764,12 +2775,16 @@
             : `<span class="bg-emerald-600/90 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">✅ မှာယူနိုင်ပါသည်</span>`);
 
         return `
+          const isSavedCard = isProductSaved(p.name);
+
+        return `
           <div onclick="openProductModal(${p.id})" class="bg-white rounded-2xl shadow-sm border ${prInfo.isPromo ? 'border-rose-200' : 'border-pink-100'} overflow-hidden cursor-pointer hover:shadow-md transition flex flex-col">
             <div class="relative aspect-square bg-white">
               <img src="${escapeHtml(imgUrl)}" loading="lazy" alt="${escapeHtml(p.name)}" class="w-full h-full object-contain p-1 ${isSoldOut ? 'opacity-50 grayscale' : ''}">
               ${p.trending ? `<span class="absolute top-2 left-2 bg-rose-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-sm">🔥 ခေတ်စား</span>` : ''}
               ${prInfo.isPromo ? `<span class="absolute top-2 right-2 bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow">🏷️ PROMO</span>` : ''}
               <div class="absolute bottom-2 left-2">${stockBadge}</div>
+              <button type="button" onclick="toggleSaveProductById(${p.id}, event)" class="absolute bottom-2 right-2 w-8 h-8 rounded-full ${isSavedCard ? 'bg-rose-50 border-rose-300' : 'bg-white/95 border-pink-200'} border shadow-sm flex items-center justify-center text-sm transition active:scale-90" title="❤️ Save ထားမည်">${isSavedCard ? '❤️' : '🤍'}</button>
             </div>
             <div class="p-2.5 flex-1 flex flex-col justify-between">
               <div>
@@ -2956,6 +2971,7 @@
       const maxAllowed = Math.max(1, stk - alreadyInCartCur);
       if (modalQty > maxAllowed) modalQty = maxAllowed;
       document.getElementById('pm-qty').innerText = modalQty;
+      updateModalSaveBtn();
       renderModalRelatedProducts(p);
     }
 
@@ -3047,6 +3063,7 @@
     function saveCart() {
       try { localStorage.setItem('mt_cart', JSON.stringify(cart)); } catch (e) {}
       updateCartBadge();
+      if (typeof renderSavedItemsList === 'function') renderSavedItemsList();
     }
 
     function updateCartBadge() {
@@ -3203,13 +3220,323 @@
 
     function switchCartTab(tab) {
       document.getElementById('cm-panel-cart').classList.toggle('hidden', tab !== 'cart');
+      document.getElementById('cm-panel-saved').classList.toggle('hidden', tab !== 'saved');
       document.getElementById('cm-panel-orders').classList.toggle('hidden', tab !== 'orders');
-      document.getElementById('cm-tab-cart').className = tab === 'cart'
-        ? 'py-2 rounded-lg text-xs font-extrabold bg-pink-600 text-white shadow-sm'
-        : 'py-2 rounded-lg text-xs font-bold text-gray-700';
-      document.getElementById('cm-tab-orders').className = tab === 'orders'
-        ? 'py-2 rounded-lg text-xs font-extrabold bg-pink-600 text-white shadow-sm'
-        : 'py-2 rounded-lg text-xs font-bold text-gray-700';
+      const activeCls = 'py-2 px-1 rounded-lg text-[11px] sm:text-xs font-extrabold bg-pink-600 text-white shadow-sm truncate';
+      const idleCls = 'py-2 px-1 rounded-lg text-[11px] sm:text-xs font-bold text-gray-700 truncate';
+      document.getElementById('cm-tab-cart').className = tab === 'cart' ? activeCls : idleCls;
+      document.getElementById('cm-tab-saved').className = tab === 'saved' ? activeCls : idleCls;
+      document.getElementById('cm-tab-orders').className = tab === 'orders' ? activeCls : idleCls;
+      if (tab === 'saved') renderSavedItemsList();
+    }
+
+    // ==================== ❤️ SAVE (WISHLIST) SYSTEM ====================
+    let savedItems = [];
+
+    function loadSavedItems() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('mt_saved_items_v1') || '[]');
+        savedItems = Array.isArray(raw) ? raw.filter(x => x && x.name) : [];
+      } catch (e) { savedItems = []; }
+      updateSavedBadge();
+    }
+
+    function saveSavedItems() {
+      try { localStorage.setItem('mt_saved_items_v1', JSON.stringify(savedItems)); } catch (e) {}
+      updateSavedBadge();
+    }
+
+    function updateSavedBadge() {
+      const el = document.getElementById('cm-saved-num');
+      if (el) el.innerText = savedItems.length;
+    }
+
+    function isProductSaved(prodName) {
+      const key = normalizeProdKey(prodName);
+      if (!key) return false;
+      return savedItems.some(it => normalizeProdKey(it.name) === key);
+    }
+
+    function getLiveProductForSavedItem(item) {
+      const key = normalizeProdKey(item && item.name);
+      if (!key) return null;
+      return getCustomerBuyBoxProducts(-1).find(x => normalizeProdKey(x.name) === key)
+        || allProducts.find(x => normalizeProdKey(x.name) === key)
+        || null;
+    }
+
+    function isSavedItemInCart(item) {
+      const key = normalizeProdKey(item && item.name);
+      if (!key) return false;
+      if (item.colorName || (item.size && item.size !== 'အသက်မလို')) {
+        return cart.some(c =>
+          normalizeProdKey(c.name) === key &&
+          (!item.colorName || c.colorName === item.colorName) &&
+          (!item.size || c.size === item.size)
+        );
+      }
+      return cart.some(c => normalizeProdKey(c.name) === key);
+    }
+
+    function toggleSaveProductById(prodId, ev) {
+      if (ev) ev.stopPropagation();
+      const p = allProducts.find(x => x.id === prodId);
+      if (!p) return;
+      const key = normalizeProdKey(p.name);
+      const existIdx = savedItems.findIndex(it => normalizeProdKey(it.name) === key);
+      if (existIdx !== -1) {
+        savedItems.splice(existIdx, 1);
+      } else {
+        const imgUrl = (p.colors[0] && p.colors[0].image) ? p.colors[0].image : './icon.png?v=3';
+        const prInfo = getEffectivePricing(p, -1);
+        savedItems.unshift({
+          name: p.name,
+          colorName: '',
+          size: '',
+          image: imgUrl,
+          price: prInfo.salePrice || p.minPrice || 0,
+          savedAt: Date.now()
+        });
+      }
+      saveSavedItems();
+      renderProductsGrid();
+      renderSavedItemsList();
+      if (modalProduct && normalizeProdKey(modalProduct.name) === key) updateModalSaveBtn();
+    }
+
+    function updateModalSaveBtn() {
+      const btn = document.getElementById('pm-save-btn');
+      if (!btn || !modalProduct) return;
+      const saved = isProductSaved(modalProduct.name);
+      if (saved) {
+        btn.innerText = '❤️ Saved';
+        btn.className = 'border border-rose-400 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-extrabold px-3 py-1 rounded-full flex items-center gap-1 transition shrink-0';
+      } else {
+        btn.innerText = '🤍 Save';
+        btn.className = 'border border-pink-200 bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-extrabold px-3 py-1 rounded-full flex items-center gap-1 transition shrink-0';
+      }
+    }
+
+    function toggleSaveCurrentModalProduct() {
+      if (!modalProduct) return;
+      const p = modalProduct;
+      const key = normalizeProdKey(p.name);
+      const existIdx = savedItems.findIndex(it => normalizeProdKey(it.name) === key);
+      if (existIdx !== -1) {
+        savedItems.splice(existIdx, 1);
+      } else {
+        const sizeMode = getProductSizeMode(p.category);
+        const color = p.colors[modalColorIdx] || p.colors[0];
+        const size = sizeMode === 'none' ? 'အသက်မလို' : SIZE_LABELS[modalSizeIdx];
+        const prInfo = getEffectivePricing(p, modalSizeIdx);
+        savedItems.unshift({
+          name: p.name,
+          colorName: color ? color.name : '',
+          size: size,
+          image: (color && color.image) ? color.image : './icon.png?v=3',
+          price: prInfo.salePrice || p.minPrice || 0,
+          savedAt: Date.now()
+        });
+      }
+      saveSavedItems();
+      updateModalSaveBtn();
+      renderProductsGrid();
+      renderSavedItemsList();
+    }
+
+    function removeSavedItem(idx) {
+      if (idx < 0 || idx >= savedItems.length) return;
+      savedItems.splice(idx, 1);
+      saveSavedItems();
+      renderSavedItemsList();
+      renderProductsGrid();
+      updateModalSaveBtn();
+    }
+
+    function openProductFromSaved(idx) {
+      const item = savedItems[idx];
+      if (!item) return;
+      const p = getLiveProductForSavedItem(item);
+      if (!p) {
+        showBannerNoti('⚠️ ပစ္စည်းမတွေ့ရှိပါ', 'ဤပစ္စည်းသည် လက်ရှိစာရင်းတွင် မရှိတော့ပါ။');
+        return;
+      }
+      const preSizeIdx = (item.size && SIZE_LABELS.includes(item.size)) ? SIZE_LABELS.indexOf(item.size) : -1;
+      closeCartModal();
+      openProductModal(p.id, preSizeIdx);
+      if (item.colorName) {
+        const cIdx = p.colors.findIndex(c => c.name === item.colorName);
+        if (cIdx > 0) selectModalColor(cIdx);
+      }
+    }
+
+    function orderFromSavedItem(idx) {
+      const item = savedItems[idx];
+      if (!item) return;
+      const p = getLiveProductForSavedItem(item);
+      if (!p || p.totalStock <= 0) {
+        showBannerNoti('❌ ပစ္စည်းကုန်နေပါသည်', 'ဤပစ္စည်း လက်ရှိ Stock ကုန်နေပါသည်။');
+        renderSavedItemsList();
+        return;
+      }
+
+      if (isSavedItemInCart(item)) {
+        switchCartTab('cart');
+        return;
+      }
+
+      const sizeMode = getProductSizeMode(p.category);
+      let needsPick = false;
+
+      let chosenColor = null;
+      if (item.colorName) {
+        chosenColor = p.colors.find(c => c.name === item.colorName) || null;
+      }
+      if (!chosenColor) {
+        if (p.colors.length === 1) chosenColor = p.colors[0];
+        else needsPick = true;
+      }
+
+      let chosenSize = 'အသက်မလို';
+      let chosenSizeIdx = 0;
+      let liveStock = p.totalStock;
+
+      if (sizeMode === 'standard') {
+        const savedSzIdx = item.size ? SIZE_LABELS.indexOf(item.size) : -1;
+        if (savedSzIdx >= 0 && (p.prices[savedSzIdx] || 0) > 0 && (p.stocks[savedSzIdx] || 0) > 0) {
+          chosenSizeIdx = savedSzIdx;
+          chosenSize = SIZE_LABELS[savedSzIdx];
+          liveStock = p.stocks[savedSzIdx] || 0;
+        } else {
+          const availSizes = SIZE_DISPLAY_ORDER.filter(i => (p.prices[i] || 0) > 0 && (p.stocks[i] || 0) > 0);
+          if (availSizes.length === 1) {
+            chosenSizeIdx = availSizes[0];
+            chosenSize = SIZE_LABELS[availSizes[0]];
+            liveStock = p.stocks[availSizes[0]] || 0;
+          } else {
+            needsPick = true;
+          }
+        }
+      }
+
+      if (needsPick) {
+        openProductFromSaved(idx);
+        return;
+      }
+
+      const alreadyInCart = getCartQtyForProductSize(p.name, chosenSize);
+      const remain = Math.max(0, liveStock - alreadyInCart);
+      if (remain <= 0) {
+        showBannerNoti('⚠️ လက်ကျန်အရေအတွက် ပြည့်နေပါပြီ', 'ခြင်းတောင်းထဲတွင် ဤပစ္စည်းအတွက် လက်ကျန်ရှိသလောက် ထည့်ပြီးဖြစ်ပါသည်။');
+        switchCartTab('cart');
+        return;
+      }
+
+      const prInfo = getEffectivePricing(p, chosenSizeIdx);
+      const livePrice = prInfo.salePrice || p.minPrice;
+
+      const existing = cart.find(i => i.name === p.name && i.colorName === chosenColor.name && i.size === chosenSize);
+      if (existing) {
+        existing.qty += 1;
+        existing.price = livePrice;
+      } else {
+        cart.push({
+          name: p.name,
+          colorName: chosenColor.name,
+          size: chosenSize,
+          qty: 1,
+          price: livePrice,
+          image: chosenColor.image || '',
+          shopId: p.shopId
+        });
+      }
+
+      saveCart();
+      renderCartModal();
+      renderSavedItemsList();
+      switchCartTab('cart');
+    }
+
+    function renderSavedItemsList() {
+      const listEl = document.getElementById('saved-items-list');
+      if (!listEl) return;
+      updateSavedBadge();
+
+      if (savedItems.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-gray-400 text-center py-8">❤️ Save ထားသော ပစ္စည်း မရှိသေးပါ<br><span class="text-[11px] text-gray-400">ပစ္စည်းကတ်ပေါ်ရှိ 🤍 ကို နှိပ်၍ သိမ်းထားနိုင်ပါသည်</span></p>`;
+        return;
+      }
+
+      listEl.innerHTML = savedItems.map((item, idx) => {
+        const p = getLiveProductForSavedItem(item);
+        const sizeMode = p ? getProductSizeMode(p.category) : 'none';
+        const savedSzIdx = (p && sizeMode === 'standard' && item.size) ? SIZE_LABELS.indexOf(item.size) : -1;
+        const prInfo = p ? getEffectivePricing(p, savedSzIdx) : { isPromo: false, salePrice: Number(item.price || 0), origPrice: 0 };
+        const livePrice = prInfo.salePrice || (p ? p.minPrice : Number(item.price || 0));
+        const strikePrice = prInfo.origPrice > livePrice ? prInfo.origPrice : 0;
+
+        let liveStock = 0;
+        let savedSizeSoldOutOnly = false;
+        if (p) {
+          if (sizeMode === 'standard' && savedSzIdx >= 0) {
+            liveStock = p.stocks[savedSzIdx] || 0;
+            if (liveStock <= 0 && p.totalStock > 0) savedSizeSoldOutOnly = true;
+          } else {
+            liveStock = p.totalStock || 0;
+          }
+        }
+        const isOut = !p || p.totalStock <= 0;
+
+        const imgUrl = getSizedImageUrl(
+          (p && item.colorName && (p.colors.find(c => c.name === item.colorName)?.image))
+            || (p && p.colors[0] && p.colors[0].image)
+            || item.image
+            || './icon.png?v=3',
+          240
+        );
+
+        const metaParts = [];
+        if (item.colorName) metaParts.push(`🎨 ${escapeHtml(item.colorName)}`);
+        if (item.size && item.size !== 'အသက်မလို') metaParts.push(`📏 ${escapeHtml(item.size)}`);
+        const metaLine = metaParts.length > 0 ? `<p class="text-[11px] text-gray-600 font-bold">${metaParts.join(' | ')}</p>` : '';
+
+        const stockTag = isOut
+          ? `<span class="text-[10px] font-extrabold text-red-600">❌ ပစ္စည်းကုန်နေပါသည်</span>`
+          : (savedSizeSoldOutOnly
+            ? `<span class="text-[10px] font-extrabold text-amber-700">⚠️ ဤ Size ကုန်ပြီ (တခြား Size ရွေးနိုင်)</span>`
+            : (liveStock <= 3
+              ? `<span class="text-[10px] font-extrabold text-orange-600">🔥 လက်ကျန်နည်းနေပြီ</span>`
+              : `<span class="text-[10px] font-extrabold text-emerald-600">✅ မှာယူနိုင်ပါသည်</span>`));
+
+        const inCart = !isOut && isSavedItemInCart(item);
+        const orderBtnHtml = isOut
+          ? `<button type="button" disabled class="flex-1 bg-gray-200 text-gray-500 font-extrabold py-1.5 px-2.5 rounded-xl text-[11px] cursor-not-allowed">❌ ပစ္စည်းကုန်ပြီ</button>`
+          : (inCart
+            ? `<button type="button" onclick="orderFromSavedItem(${idx})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-1.5 px-2.5 rounded-xl text-[11px] shadow-sm">✅ ခြင်းထဲရှိပြီး (မှာမည် ▸)</button>`
+            : `<button type="button" onclick="orderFromSavedItem(${idx})" class="flex-1 bg-pink-600 hover:bg-pink-700 text-white font-extrabold py-1.5 px-2.5 rounded-xl text-[11px] shadow-sm">🛍️ တန်းမှာမည်</button>`);
+
+        return `
+          <div class="bg-gray-50 border ${prInfo.isPromo ? 'border-rose-200' : 'border-pink-100'} rounded-2xl p-2.5 space-y-2">
+            <div class="flex items-center gap-2.5">
+              <img onclick="openProductFromSaved(${idx})" src="${escapeHtml(imgUrl)}" class="w-14 h-14 rounded-xl object-contain border bg-white p-0.5 shrink-0 cursor-pointer ${isOut ? 'opacity-50 grayscale' : ''}">
+              <div onclick="openProductFromSaved(${idx})" class="flex-1 min-w-0 cursor-pointer">
+                <p class="font-extrabold text-xs text-gray-900 line-clamp-2 leading-snug">${escapeHtml(item.name)}</p>
+                ${metaLine}
+                <div class="flex items-baseline gap-1.5 flex-wrap mt-0.5">
+                  <span class="text-xs font-extrabold ${prInfo.isPromo ? 'text-rose-600' : 'text-pink-600'}">${livePrice.toLocaleString()} Ks</span>
+                  ${strikePrice > 0 ? `<span class="text-[10px] text-gray-400 line-through font-bold">${strikePrice.toLocaleString()} Ks</span>` : ''}
+                  ${prInfo.isPromo ? `<span class="bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full">PROMO</span>` : ''}
+                </div>
+                <div class="mt-0.5">${stockTag}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${orderBtnHtml}
+              <button type="button" onclick="removeSavedItem(${idx})" class="bg-white hover:bg-red-50 text-red-600 border border-red-200 font-extrabold py-1.5 px-2.5 rounded-xl text-[11px] shrink-0">🗑️ ဖယ်မည်</button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderCartModal() {
@@ -7020,6 +7347,7 @@
     // ==================== INITIALIZATION ====================
     function init() {
       loadPromoOverrides();
+      loadSavedItems();
       loadHomeBanners();
       applyCentralSettingsToUi(centralSettings);
 
