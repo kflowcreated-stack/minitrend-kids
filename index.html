@@ -270,10 +270,13 @@
           ✨ သင့်တော်မည့် Size တွက်ချက်မည်
         </button>
 
-        <div id="sc-result-box" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3.5 text-center space-y-1">
+        <div id="sc-result-box" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3.5 text-center space-y-2">
           <p class="text-[11px] font-bold text-emerald-800">အကြံပြု Size (အသင့်တော်ဆုံး)</p>
           <p id="sc-result-size" class="text-xl font-extrabold text-emerald-700"></p>
           <p id="sc-result-note" class="text-[11px] text-gray-600 font-bold leading-relaxed"></p>
+          <button type="button" id="sc-open-outfit-btn" onclick="openOutfitBoardFromSizeCalc()" class="w-full bg-pink-600 hover:bg-pink-700 text-white font-extrabold py-2 px-3 rounded-xl text-xs shadow-sm">
+            👕 ဤ Size ဖြင့် တစ်စုံတွဲကြည့်မည်
+          </button>
         </div>
 
         <div id="sc-products-section" class="hidden pt-2 border-t border-purple-100 space-y-2.5">
@@ -425,6 +428,44 @@
         </div>
         <div id="customer-orders-list" class="space-y-3">
           <p class="text-xs text-gray-400 text-center py-6">မှာထားသော အော်ဒါ မရှိသေးပါ။</p>
+        </div>
+      </div>
+    </div>
+  </div>
+<!-- ================= OUTFIT MIX & MATCH BOARD MODAL ================= -->
+  <div id="outfit-board-modal" onclick="closeOutfitBoardModal()" class="fixed inset-0 bg-black/70 z-40 hidden flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border-2 border-pink-200">
+      <div class="flex justify-between items-center border-b px-4 py-3 bg-white shrink-0">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-pink-700">👕 တွဲဖက်ဝတ်ကြည့်မည် (Outfit Board)</h3>
+          <p class="text-[10px] text-gray-500 font-bold">ဦးထုတ် + ဝမ်းဆက် + အင်္ကျီ + ဘောင်းဘီ + ဖိနပ်</p>
+        </div>
+        <button type="button" onclick="closeOutfitBoardModal()" class="text-gray-400 hover:text-gray-800 text-xl font-bold px-1">✕</button>
+      </div>
+
+      <div class="p-3.5 space-y-3 overflow-y-auto flex-1">
+        <div class="flex items-center justify-between gap-2">
+          <div id="ob-size-bar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 flex-1"></div>
+          <button type="button" onclick="shuffleOutfitBoardAll()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow-sm shrink-0">
+            🎲 ကျပန်းတွဲ
+          </button>
+        </div>
+
+        <div id="ob-layers-list" class="space-y-2"></div>
+      </div>
+
+      <div class="border-t border-pink-200 bg-pink-50/90 px-4 py-3 space-y-2 shrink-0">
+        <div class="flex justify-between items-center text-xs">
+          <span id="ob-selected-summary" class="font-extrabold text-gray-800">ရွေးထားသည်: 0 မျိုး</span>
+          <span id="ob-total-price" class="text-sm sm:text-base font-extrabold text-pink-600">0 Ks</span>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="saveOutfitBoardAllToWishlist()" class="bg-white hover:bg-rose-50 text-rose-600 border-2 border-rose-200 font-extrabold py-2.5 px-3 rounded-xl text-xs shrink-0">
+            ❤️ အားလုံး Save
+          </button>
+          <button type="button" onclick="addOutfitBoardAllToCart()" class="flex-1 bg-pink-600 hover:bg-pink-700 text-white font-extrabold py-2.5 px-3 rounded-xl text-xs shadow">
+            🛍️ တစ်စုံလုံး ခြင်းထဲထည့်မည်
+          </button>
         </div>
       </div>
     </div>
@@ -1138,6 +1179,27 @@
               </div>
             </label>
           </div>
+
+          <div class="pt-2 border-t border-indigo-100 space-y-2">
+            <p class="text-xs font-extrabold text-gray-900">🎁 Customer Feature & Event ဖွင့်/ပိတ် ခလုတ်များ</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-pink-200 bg-pink-50/50 cursor-pointer">
+                <input type="checkbox" id="feat-sw-outfit" onchange="saveAutoSystemSwitches()" class="w-4 h-4 mt-0.5 accent-pink-600 rounded">
+                <div>
+                  <p class="font-extrabold text-gray-900">👕 Outfit Mix & Match Board</p>
+                  <p class="text-[11px] text-gray-600 mt-0.5">ဦးထုတ် + ဝမ်းဆက် + အင်္ကျီ + ဘောင်းဘီ + ဖိနပ် တွဲဖက်ဝတ်ကြည့်စနစ်ကို Customer App တွင် ဖွင့်/ပိတ်ရန်</p>
+                </div>
+              </label>
+              <label class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-amber-200 bg-amber-50/60 cursor-pointer">
+                <input type="checkbox" id="feat-sw-luckydraw" onchange="saveAutoSystemSwitches()" class="w-4 h-4 mt-0.5 accent-amber-600 rounded">
+                <div>
+                  <p class="font-extrabold text-gray-900">🎲 ကံစမ်းမဲ (Lucky Draw) Switch</p>
+                  <p class="text-[11px] text-gray-600 mt-0.5">နောင်လာမည့် ကံစမ်းမဲ အစီအစဉ်များကို Admin မှ တစ်ချက်နှိပ် ဖွင့်/ပိတ် ထိန်းချုပ်ရန်</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
           <p id="auto-save-status" class="text-[11px] font-bold text-emerald-700"></p>
         </div>
 
@@ -1408,6 +1470,8 @@
       autoDuplicateAlertEnabled: true,
       autoPromoExtrasEnabled: true,
       autoShopQuietMuteEnabled: true,
+      outfitBoardEnabled: true,
+      luckyDrawEnabled: false,
       updatedAt: ''
     };
 
@@ -1968,6 +2032,11 @@
         const orderLightbox = document.getElementById('cust-order-img-lightbox');
         if (orderLightbox && !orderLightbox.classList.contains('hidden')) {
           orderLightbox.classList.add('hidden');
+          return;
+        }
+        const outfitModal = document.getElementById('outfit-board-modal');
+        if (outfitModal && !outfitModal.classList.contains('hidden')) {
+          closeOutfitBoardModal();
           return;
         }
         const sizeModal = document.getElementById('size-calc-modal');
@@ -2715,6 +2784,9 @@
     function renderCategoryBar() {
       const bar = document.getElementById('category-bar');
       if (!bar) return;
+      const outfitBtnHtml = centralSettings.outfitBoardEnabled !== false
+        ? `<button type="button" onclick="openOutfitBoardModal(-1)" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition">👕 တွဲဝတ်ကြည့်</button>`
+        : '';
       bar.innerHTML = CATEGORY_LIST.map(cat => {
         const active = cat === selectedCategory;
         const isPromoTab = cat === '🏷️ Promotion';
@@ -2724,7 +2796,8 @@
         const idleCls = isPromoTab
           ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
           : 'bg-pink-50 text-pink-800 hover:bg-pink-100';
-        return `<button type="button" onclick="selectCategory('${escapeHtml(cat)}')" class="${active ? activeCls : idleCls} px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition">${escapeHtml(cat)}</button>`;
+        const btnHtml = `<button type="button" onclick="selectCategory('${escapeHtml(cat)}')" class="${active ? activeCls : idleCls} px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition">${escapeHtml(cat)}</button>`;
+        return cat === '🔥 Trending' ? (btnHtml + outfitBtnHtml) : btnHtml;
       }).join('');
     }
 
@@ -6581,6 +6654,31 @@
       renderAdminAutoLogs();
     }
 
+    function syncAutoSwitchesUI() {
+      const map = [
+        ['auto-sw-pickup', centralSettings.autoPickupEnabled !== false],
+        ['auto-sw-delivery', centralSettings.autoDeliveryEnabled !== false],
+        ['auto-sw-buybox', centralSettings.autoBuyBoxEnabled !== false],
+        ['auto-sw-duplicate', centralSettings.autoDuplicateAlertEnabled !== false],
+        ['auto-sw-promo', centralSettings.autoPromoExtrasEnabled !== false],
+        ['auto-sw-quiet', centralSettings.autoShopQuietMuteEnabled !== false],
+        ['feat-sw-outfit', centralSettings.outfitBoardEnabled !== false],
+        ['feat-sw-luckydraw', !!centralSettings.luckyDrawEnabled]
+      ];
+      let onCnt = 0;
+      map.slice(0, 6).forEach(([, val]) => { if (val) onCnt++; });
+      map.forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = !!val;
+      });
+      const b = document.getElementById('adm-badge-auto');
+      if (b) b.innerText = `${onCnt}/6`;
+      const delBtn = document.getElementById('btn-auto-delivery-batch');
+      if (delBtn) delBtn.classList.toggle('hidden', centralSettings.autoDeliveryEnabled === false);
+      renderAdminAutoLogs();
+      if (typeof syncOutfitFeatureUi === 'function') syncOutfitFeatureUi();
+    }
+
     async function saveAutoSystemSwitches() {
       const patch = {
         autoPickupEnabled: !!document.getElementById('auto-sw-pickup')?.checked,
@@ -6588,7 +6686,9 @@
         autoBuyBoxEnabled: !!document.getElementById('auto-sw-buybox')?.checked,
         autoDuplicateAlertEnabled: !!document.getElementById('auto-sw-duplicate')?.checked,
         autoPromoExtrasEnabled: !!document.getElementById('auto-sw-promo')?.checked,
-        autoShopQuietMuteEnabled: !!document.getElementById('auto-sw-quiet')?.checked
+        autoShopQuietMuteEnabled: !!document.getElementById('auto-sw-quiet')?.checked,
+        outfitBoardEnabled: !!document.getElementById('feat-sw-outfit')?.checked,
+        luckyDrawEnabled: !!document.getElementById('feat-sw-luckydraw')?.checked
       };
       centralSettings = { ...centralSettings, ...patch };
       syncAutoSwitchesUI();
@@ -6604,7 +6704,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'saveAppSettings', settings: patch })
         });
-        if (stEl) stEl.innerText = '✅ Auto စနစ် Settings သိမ်းပြီးပါပြီ (ဖုန်းအားလုံးသို့ Sync ပြီး)';
+        if (stEl) stEl.innerText = '✅ Settings သိမ်းပြီးပါပြီ (ဖုန်းအားလုံးသို့ Sync ပြီး)';
       } catch (e) {
         if (stEl) stEl.innerText = '⚠️ သိမ်းဆည်းရာတွင် အင်တာနက်စစ်ဆေးပါ';
       }
@@ -6616,6 +6716,303 @@
         if (el) el.checked = !!enableAll;
       });
       saveAutoSystemSwitches();
+    }
+
+    // ==================== 👕 OUTFIT MIX & MATCH BOARD (5 LAYERS) ====================
+    const OUTFIT_BOARD_LAYERS = [
+      { key: 'hat', cat: 'ဦးထုတ်', label: '🧢 ဦးထုတ်', defaultEnabled: true },
+      { key: 'onesie', cat: 'ဝမ်းဆက်', label: '👗 ဝမ်းဆက်', defaultEnabled: true },
+      { key: 'top', cat: 'အင်္ကျီ', label: '👕 အင်္ကျီ', defaultEnabled: false },
+      { key: 'bottom', cat: 'ဘောင်းဘီ', label: '👖 ဘောင်းဘီ', defaultEnabled: false },
+      { key: 'shoes', cat: 'ဖိနပ်', label: '👟 ဖိနပ်', defaultEnabled: true }
+    ];
+
+    let outfitBoardSizeIdx = -1;
+    let outfitBoardState = {};
+
+    function initOutfitBoardState() {
+      outfitBoardState = {};
+      OUTFIT_BOARD_LAYERS.forEach(l => {
+        outfitBoardState[l.key] = {
+          enabled: !!l.defaultEnabled,
+          prodIdx: 0,
+          colorIdx: 0
+        };
+      });
+    }
+
+    function getOutfitLayerCandidates(catName, sizeIdx) {
+      const base = getCustomerBuyBoxProducts(sizeIdx >= 0 ? sizeIdx : -1).filter(p => {
+        if (p.category !== catName) return false;
+        if (sizeIdx >= 0) return (p.prices[sizeIdx] || 0) > 0 && (p.stocks[sizeIdx] || 0) > 0;
+        return (p.totalStock || 0) > 0;
+      });
+      return base;
+    }
+
+    function syncOutfitFeatureUi() {
+      const enabled = centralSettings.outfitBoardEnabled !== false;
+      const scBtn = document.getElementById('sc-open-outfit-btn');
+      if (scBtn) scBtn.classList.toggle('hidden', !enabled);
+      if (!enabled) {
+        const m = document.getElementById('outfit-board-modal');
+        if (m) m.classList.add('hidden');
+      }
+      renderCategoryBar();
+    }
+
+    function openOutfitBoardModal(preSizeIdx = -1) {
+      if (centralSettings.outfitBoardEnabled === false) return;
+      if (Object.keys(outfitBoardState).length === 0) initOutfitBoardState();
+      outfitBoardSizeIdx = (preSizeIdx >= 0 && preSizeIdx < SIZE_LABELS.length) ? preSizeIdx : -1;
+      rebuildOutfitBoardSelection(true);
+      document.getElementById('outfit-board-modal')?.classList.remove('hidden');
+      pushAppOverlayState('outfit_board');
+    }
+
+    function openOutfitBoardFromSizeCalc() {
+      const idx = lastCalculatedSizeIdx >= 0 ? lastCalculatedSizeIdx : -1;
+      closeSizeCalcModal();
+      openOutfitBoardModal(idx);
+    }
+
+    function closeOutfitBoardModal() {
+      document.getElementById('outfit-board-modal')?.classList.add('hidden');
+    }
+
+    function selectOutfitBoardSize(idx) {
+      outfitBoardSizeIdx = idx;
+      rebuildOutfitBoardSelection(true);
+    }
+
+    function rebuildOutfitBoardSelection(randomPick = false) {
+      OUTFIT_BOARD_LAYERS.forEach(l => {
+        const list = getOutfitLayerCandidates(l.cat, outfitBoardSizeIdx);
+        const st = outfitBoardState[l.key] || { enabled: !!l.defaultEnabled, prodIdx: 0, colorIdx: 0 };
+        if (list.length === 0) {
+          st.enabled = false;
+          st.prodIdx = 0;
+          st.colorIdx = 0;
+        } else {
+          if (randomPick) st.prodIdx = Math.floor(Math.random() * list.length);
+          else if (st.prodIdx >= list.length) st.prodIdx = 0;
+          const prod = list[st.prodIdx];
+          if (!prod || !prod.colors || st.colorIdx >= prod.colors.length) st.colorIdx = 0;
+        }
+        outfitBoardState[l.key] = st;
+      });
+      renderOutfitBoardModal();
+    }
+
+    function shuffleOutfitBoardAll() {
+      rebuildOutfitBoardSelection(true);
+    }
+
+    function cycleOutfitLayerItem(layerKey, delta) {
+      const layer = OUTFIT_BOARD_LAYERS.find(x => x.key === layerKey);
+      const st = outfitBoardState[layerKey];
+      if (!layer || !st) return;
+      const list = getOutfitLayerCandidates(layer.cat, outfitBoardSizeIdx);
+      if (list.length === 0) return;
+      st.enabled = true;
+      st.prodIdx = (st.prodIdx + delta + list.length) % list.length;
+      st.colorIdx = 0;
+      renderOutfitBoardModal();
+    }
+
+    function cycleOutfitLayerColor(layerKey) {
+      const layer = OUTFIT_BOARD_LAYERS.find(x => x.key === layerKey);
+      const st = outfitBoardState[layerKey];
+      if (!layer || !st) return;
+      const list = getOutfitLayerCandidates(layer.cat, outfitBoardSizeIdx);
+      const prod = list[st.prodIdx];
+      if (!prod || !prod.colors || prod.colors.length <= 1) return;
+      st.enabled = true;
+      st.colorIdx = (st.colorIdx + 1) % prod.colors.length;
+      renderOutfitBoardModal();
+    }
+
+    function toggleOutfitLayerEnabled(layerKey) {
+      const layer = OUTFIT_BOARD_LAYERS.find(x => x.key === layerKey);
+      const st = outfitBoardState[layerKey];
+      if (!layer || !st) return;
+      const list = getOutfitLayerCandidates(layer.cat, outfitBoardSizeIdx);
+      if (!st.enabled && list.length === 0) {
+        showBannerNoti('⚠️ လက်ကျန်မရှိပါ', `${layer.label} အတွက် လက်ကျန်ပစ္စည်း မရှိသေးပါ။`);
+        return;
+      }
+      st.enabled = !st.enabled;
+      renderOutfitBoardModal();
+    }
+
+    function openProductFromOutfitLayer(layerKey) {
+      const layer = OUTFIT_BOARD_LAYERS.find(x => x.key === layerKey);
+      const st = outfitBoardState[layerKey];
+      if (!layer || !st) return;
+      const list = getOutfitLayerCandidates(layer.cat, outfitBoardSizeIdx);
+      const prod = list[st.prodIdx];
+      if (!prod) return;
+      closeOutfitBoardModal();
+      openProductModal(prod.id, outfitBoardSizeIdx >= 0 ? outfitBoardSizeIdx : -1);
+      if (st.colorIdx > 0 && prod.colors && prod.colors[st.colorIdx]) {
+        selectModalColor(st.colorIdx);
+      }
+    }
+
+    function renderOutfitBoardModal() {
+      const sizeBar = document.getElementById('ob-size-bar');
+      const listEl = document.getElementById('ob-layers-list');
+      if (!sizeBar || !listEl) return;
+
+      const sizeChips = [{ idx: -1, text: 'အားလုံး' }, ...SIZE_DISPLAY_ORDER.map(i => ({ idx: i, text: SIZE_LABELS[i] }))];
+      sizeBar.innerHTML = sizeChips.map(sc => {
+        const active = sc.idx === outfitBoardSizeIdx;
+        return `<button type="button" onclick="selectOutfitBoardSize(${sc.idx})" class="${active ? 'bg-pink-600 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-pink-50'} px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 transition">${escapeHtml(sc.text)}</button>`;
+      }).join('');
+
+      let totalPrice = 0;
+      let activeCount = 0;
+
+      listEl.innerHTML = OUTFIT_BOARD_LAYERS.map(layer => {
+        const st = outfitBoardState[layer.key] || { enabled: false, prodIdx: 0, colorIdx: 0 };
+        const list = getOutfitLayerCandidates(layer.cat, outfitBoardSizeIdx);
+        const prod = list.length > 0 ? list[Math.min(st.prodIdx, list.length - 1)] : null;
+        const colorObj = (prod && prod.colors && prod.colors[st.colorIdx]) ? prod.colors[st.colorIdx] : (prod && prod.colors ? prod.colors[0] : null);
+        const imgUrl = getSizedImageUrl(colorObj && colorObj.image ? colorObj.image : './icon.png?v=3', 300);
+
+        const prInfo = prod ? getEffectivePricing(prod, outfitBoardSizeIdx >= 0 ? outfitBoardSizeIdx : -1) : { salePrice: 0 };
+        const unitPrice = prod ? (prInfo.salePrice || prod.minPrice || 0) : 0;
+
+        if (st.enabled && prod) {
+          totalPrice += unitPrice;
+          activeCount++;
+        }
+
+        const hasMultiColors = !!(prod && prod.colors && prod.colors.length > 1);
+        const colorBtnHtml = hasMultiColors
+          ? `<button type="button" onclick="cycleOutfitLayerColor('${layer.key}')" class="bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 px-1.5 py-0.5 rounded text-[10px] font-extrabold">🎨 ${escapeHtml(colorObj.name || 'အရောင်')}</button>`
+          : (colorObj && colorObj.name && colorObj.name !== 'မူရင်း' ? `<span class="text-[10px] text-gray-500 font-bold">🎨 ${escapeHtml(colorObj.name)}</span>` : '');
+
+        return `
+          <div class="flex items-center gap-2 p-2 rounded-2xl border ${st.enabled && prod ? 'border-pink-200 bg-white shadow-sm' : 'border-gray-200 bg-gray-50/70 opacity-75'}">
+            <input type="checkbox" ${st.enabled && prod ? 'checked' : ''} onchange="toggleOutfitLayerEnabled('${layer.key}')" class="w-4 h-4 accent-pink-600 rounded shrink-0">
+            <button type="button" onclick="cycleOutfitLayerItem('${layer.key}', -1)" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-pink-100 text-gray-800 font-extrabold text-xs shrink-0">◀</button>
+            <div onclick="openProductFromOutfitLayer('${layer.key}')" class="w-14 h-14 rounded-xl border bg-white overflow-hidden shrink-0 cursor-pointer">
+              <img src="${escapeHtml(imgUrl)}" loading="lazy" alt="${escapeHtml(prod ? prod.name : layer.label)}" class="w-full h-full object-contain p-0.5">
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-extrabold text-purple-700">${layer.label}</span>
+                ${list.length > 0 ? `<span class="text-[9px] font-bold text-gray-400">${Math.min(st.prodIdx, list.length - 1) + 1}/${list.length}</span>` : ''}
+              </div>
+              <p onclick="openProductFromOutfitLayer('${layer.key}')" class="text-xs font-extrabold text-gray-900 truncate cursor-pointer">${prod ? escapeHtml(prod.name) : 'လက်ကျန် မရှိသေးပါ'}</p>
+              <div class="flex items-center justify-between gap-1 mt-0.5">
+                <span class="text-xs font-extrabold text-pink-600">${prod ? unitPrice.toLocaleString() + ' Ks' : '-'}</span>
+                ${colorBtnHtml}
+              </div>
+            </div>
+            <button type="button" onclick="cycleOutfitLayerItem('${layer.key}', 1)" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-pink-100 text-gray-800 font-extrabold text-xs shrink-0">▶</button>
+          </div>
+        `;
+      }).join('');
+
+      const sumEl = document.getElementById('ob-selected-summary');
+      const totEl = document.getElementById('ob-total-price');
+      if (sumEl) sumEl.innerText = `ရွေးထားသည်: ${activeCount} မျိုး`;
+      if (totEl) totEl.innerText = `${totalPrice.toLocaleString()} Ks`;
+    }
+
+    function collectSelectedOutfitBoardEntries() {
+      const entries = [];
+      OUTFIT_BOARD_LAYERS.forEach(layer => {
+        const st = outfitBoardState[layer.key];
+        if (!st || !st.enabled) return;
+        const list = getOutfitLayerCandidates(layer.cat, outfitBoardSizeIdx);
+        const prod = list[st.prodIdx];
+        if (!prod) return;
+        const colorObj = (prod.colors && prod.colors[st.colorIdx]) ? prod.colors[st.colorIdx] : (prod.colors ? prod.colors[0] : { name: 'မူရင်း', image: '' });
+        const sizeIdxToUse = outfitBoardSizeIdx >= 0 ? outfitBoardSizeIdx : 0;
+        const sizeLabel = AGE_REQUIRED_CATS.includes(prod.category) ? SIZE_LABELS[sizeIdxToUse] : 'အသက်မလို';
+        const prInfo = getEffectivePricing(prod, outfitBoardSizeIdx >= 0 ? outfitBoardSizeIdx : -1);
+        const price = prInfo.salePrice || prod.minPrice || 0;
+        const stk = AGE_REQUIRED_CATS.includes(prod.category) ? (prod.stocks[sizeIdxToUse] || 0) : (prod.totalStock || 0);
+        entries.push({ prod, colorObj, sizeLabel, price, stk });
+      });
+      return entries;
+    }
+
+    function saveOutfitBoardAllToWishlist() {
+      const entries = collectSelectedOutfitBoardEntries();
+      if (entries.length === 0) {
+        showBannerNoti('⚠️ ပစ္စည်းမရွေးရသေးပါ', 'Save ထားရန် အနည်းဆုံး ပစ္စည်း ၁ မျိုး ရွေးချယ်ပေးပါ။');
+        return;
+      }
+      entries.forEach(({ prod, colorObj, sizeLabel, price }) => {
+        const key = normalizeProdKey(prod.name);
+        if (!isProductSaved(prod.name)) {
+          savedItems.unshift({
+            name: prod.name,
+            colorName: colorObj.name || '',
+            size: outfitBoardSizeIdx >= 0 ? sizeLabel : '',
+            image: colorObj.image || './icon.png?v=3',
+            price: price,
+            savedAt: Date.now()
+          });
+        } else {
+          const idx = savedItems.findIndex(x => normalizeProdKey(x.name) === key);
+          if (idx !== -1 && outfitBoardSizeIdx >= 0) savedItems[idx].size = sizeLabel;
+        }
+      });
+      saveSavedItems();
+      renderProductsGrid();
+      renderSavedItemsList();
+      showBannerNoti('❤️ Save ပြီးပါပြီ', `တွဲထားသော ပစ္စည်း ${entries.length} မျိုးကို Save ထဲ သိမ်းပြီးပါပြီ။`);
+    }
+
+    function addOutfitBoardAllToCart() {
+      const entries = collectSelectedOutfitBoardEntries();
+      if (entries.length === 0) {
+        showBannerNoti('⚠️ ပစ္စည်းမရွေးရသေးပါ', 'ခြင်းတောင်းထဲထည့်ရန် အနည်းဆုံး ပစ္စည်း ၁ မျိုး ရွေးချယ်ပေးပါ။');
+        return;
+      }
+      if (outfitBoardSizeIdx < 0) {
+        showBannerNoti('📏 ကလေး Size ရွေးချယ်ပါ', 'Size မှားမမှာမိစေရန် အပေါ်တန်းတွင် ကလေးအသက် Size အရင်ရွေးချယ်ပေးပါ။');
+        return;
+      }
+
+      let addedCount = 0;
+      entries.forEach(({ prod, colorObj, sizeLabel, price, stk }) => {
+        if (stk <= 0 || price <= 0) return;
+        const already = getCartQtyForProductSize(prod.name, sizeLabel);
+        if (already >= stk) return;
+        const existing = cart.find(i => i.name === prod.name && i.colorName === (colorObj.name || 'မူရင်း') && i.size === sizeLabel);
+        if (existing) {
+          existing.qty += 1;
+          existing.price = price;
+        } else {
+          cart.push({
+            name: prod.name,
+            colorName: colorObj.name || 'မူရင်း',
+            size: sizeLabel,
+            qty: 1,
+            price: price,
+            image: colorObj.image || '',
+            shopId: prod.shopId
+          });
+        }
+        addedCount++;
+      });
+
+      if (addedCount === 0) {
+        showBannerNoti('⚠️ ခြင်းထဲ ထည့်ပြီးသားဖြစ်နေသည်', 'ရွေးထားသော ပစ္စည်းများအတွက် လက်ကျန်ရှိသလောက် ခြင်းတောင်းထဲ ထည့်ပြီးဖြစ်ပါသည်။');
+        return;
+      }
+
+      saveCart();
+      renderCartModal();
+      closeOutfitBoardModal();
+      openCartModal('cart');
+      showBannerNoti('🛍️ ခြင်းတောင်းထဲ ထည့်ပြီးပါပြီ', `တစ်စုံတွဲ ပစ္စည်း ${addedCount} မျိုးကို ခြင်းတောင်းထဲ ထည့်ပြီးပါပြီ။`);
     }
 
     const YANGON_TOWNSHIPS_GEO = [
