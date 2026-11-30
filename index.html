@@ -2774,11 +2774,10 @@
             ? `<span class="bg-orange-600/95 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">🔥 လက်ကျန်နည်းနေပြီ</span>`
             : `<span class="bg-emerald-600/90 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">✅ မှာယူနိုင်ပါသည်</span>`);
 
-        return `
-          const isSavedCard = isProductSaved(p.name);
+        const isSavedCard = isProductSaved(p.name);
 
-return `
-  <div onclick="openProductModal(${p.id})" class="bg-white rounded-2xl shadow-sm border ${prInfo.isPromo ? 'border-rose-200' : 'border-pink-100'} overflow-hidden cursor-pointer hover:shadow-md transition flex flex-col">
+        return `
+          <div onclick="openProductModal(${p.id})" class="bg-white rounded-2xl shadow-sm border ${prInfo.isPromo ? 'border-rose-200' : 'border-pink-100'} overflow-hidden cursor-pointer hover:shadow-md transition flex flex-col">
             <div class="relative aspect-square bg-white">
               <img src="${escapeHtml(imgUrl)}" loading="lazy" alt="${escapeHtml(p.name)}" class="w-full h-full object-contain p-1 ${isSoldOut ? 'opacity-50 grayscale' : ''}">
               ${p.trending ? `<span class="absolute top-2 left-2 bg-rose-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-sm">🔥 ခေတ်စား</span>` : ''}
