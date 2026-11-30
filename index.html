@@ -463,12 +463,21 @@
           <img id="tryon-item-overlay" src="./icon.png?v=3" alt="ပစ္စည်းပုံ" onpointerdown="startTryOnItemDrag(event)" class="w-36 h-36 object-contain cursor-move touch-none mix-blend-multiply drop-shadow">
         </div>
 
-        <div class="flex items-center justify-between gap-2 bg-gray-50 border rounded-xl px-3 py-1.5 text-xs">
-          <span class="font-bold text-gray-700 shrink-0">🔍 အကြီး/အသေး</span>
-          <input id="tryon-scale-range" type="range" min="40" max="200" value="100" oninput="setTryOnItemScale(this.value)" class="flex-1 accent-pink-600">
-          <button type="button" id="tryon-blend-btn" onclick="toggleTryOnBlendMode()" class="bg-white hover:bg-pink-50 text-pink-700 border border-pink-200 px-2 py-1 rounded-lg text-[10px] font-extrabold shrink-0">
-            🌗 ဖောက်ထွင်း
-          </button>
+        <div class="bg-gray-50 border rounded-xl px-3 py-2 space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-gray-700 shrink-0">🔍 အကြီး/အသေး</span>
+            <input id="tryon-scale-range" type="range" min="40" max="200" value="100" oninput="setTryOnItemScale(this.value)" class="flex-1 accent-pink-600">
+            <button type="button" id="tryon-blend-btn" onclick="toggleTryOnBlendMode()" class="bg-white hover:bg-pink-50 text-pink-700 border border-pink-200 px-2 py-1 rounded-lg text-[10px] font-extrabold shrink-0">
+              🌗 ဖောက်ထွင်း
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-gray-700 shrink-0">🔄 တည့်/စောင်း</span>
+            <input id="tryon-rotate-range" type="range" min="-45" max="45" value="0" oninput="setTryOnItemRotate(this.value)" class="flex-1 accent-purple-600">
+            <button type="button" onclick="resetTryOnItemTransform()" class="bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 px-2 py-1 rounded-lg text-[10px] font-extrabold shrink-0">
+              ↺ ပြန်တည့်
+            </button>
+          </div>
         </div>
 
         <div id="tryon-cat-bar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
@@ -6743,6 +6752,7 @@
     let tryOnOffsetX = 0;
     let tryOnOffsetY = 0;
     let tryOnScale = 1.0;
+    let tryOnRotate = 0;
     let tryOnMultiplyMode = true;
     let tryOnDragState = null;
 
@@ -6857,6 +6867,23 @@
       applyTryOnTransform();
     }
 
+    function setTryOnItemRotate(val) {
+      tryOnRotate = Math.max(-45, Math.min(45, Number(val) || 0));
+      applyTryOnTransform();
+    }
+
+    function resetTryOnItemTransform() {
+      tryOnOffsetX = 0;
+      tryOnOffsetY = 0;
+      tryOnScale = 1.0;
+      tryOnRotate = 0;
+      const scaleEl = document.getElementById('tryon-scale-range');
+      const rotEl = document.getElementById('tryon-rotate-range');
+      if (scaleEl) scaleEl.value = '100';
+      if (rotEl) rotEl.value = '0';
+      applyTryOnTransform();
+    }
+
     function toggleTryOnBlendMode() {
       tryOnMultiplyMode = !tryOnMultiplyMode;
       const btn = document.getElementById('tryon-blend-btn');
@@ -6867,7 +6894,7 @@
     function applyTryOnTransform() {
       const overlay = document.getElementById('tryon-item-overlay');
       if (!overlay) return;
-      overlay.style.transform = `translate(${Math.round(tryOnOffsetX)}px, ${Math.round(tryOnOffsetY)}px) scale(${tryOnScale.toFixed(2)})`;
+      overlay.style.transform = `translate(${Math.round(tryOnOffsetX)}px, ${Math.round(tryOnOffsetY)}px) scale(${tryOnScale.toFixed(2)}) rotate(${tryOnRotate}deg)`;
       overlay.classList.toggle('mix-blend-multiply', tryOnMultiplyMode);
     }
 
