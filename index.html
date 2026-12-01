@@ -110,6 +110,9 @@
       animation: cartBounceAnim 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
   </style>
+    <!-- Image Cropper & Rotator Library -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
 </head>
 <body class="bg-pink-50/35 text-gray-800 min-h-screen pb-16">
 
@@ -1301,13 +1304,34 @@
           <div class="pt-2 border-t border-indigo-100 space-y-2">
             <p class="text-xs font-extrabold text-gray-900">🎁 Customer Feature & Event ဖွင့်/ပိတ် ခလုတ်များ</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <label class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-pink-200 bg-pink-50/50 cursor-pointer">
-                <input type="checkbox" id="feat-sw-outfit" onchange="saveAutoSystemSwitches()" class="w-4 h-4 mt-0.5 accent-pink-600 rounded">
-                <div>
-                  <p class="font-extrabold text-gray-900">👕 Outfit Mix & Match Board</p>
-                  <p class="text-[11px] text-gray-600 mt-0.5">ဦးထုတ် + ဝမ်းဆက် + အင်္ကျီ + ဘောင်းဘီ + ဖိနပ် တွဲဖက်ဝတ်ကြည့်စနစ်ကို Customer App တွင် ဖွင့်/ပိတ်ရန်</p>
+              <div class="p-3 rounded-xl border-2 border-pink-200 bg-pink-50/50 space-y-2.5">
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" id="feat-sw-outfit" onchange="saveAutoSystemSwitches()" class="w-4 h-4 mt-0.5 accent-pink-600 rounded">
+                  <div>
+                    <p class="font-extrabold text-gray-900">👕 Outfit Mix & Match Board</p>
+                    <p class="text-[11px] text-gray-600 mt-0.5">ဦးထုတ် + ဝမ်းဆက် + အင်္ကျီ + ဘောင်းဘီ + ဖိနပ် တွဲဖက်ဝတ်ကြည့်စနစ်ကို Customer App တွင် ဖွင့်/ပိတ်ရန်</p>
+                  </div>
+                </label>
+
+                <div class="pt-2 border-t border-pink-200/80 space-y-1.5">
+                  <p class="text-[11px] font-extrabold text-pink-800">📸 စောင်းနေသောပုံများ တည့်မတ်ဖြတ်ညှိရန် (Rotate & Crop)</p>
+                  <input type="file" id="admin-cropper-file-input" accept="image/*" onchange="openAdminImageCropper(event)" class="hidden">
+                  <button type="button" onclick="document.getElementById('admin-cropper-file-input').click()" class="w-full bg-pink-600 hover:bg-pink-700 text-white font-extrabold py-2 px-3 rounded-xl text-[11px] shadow-sm">
+                    ✂️ ပုံရွေးပြီး တည့်မတ်ဖြတ်ညှိမည် (1:1)
+                  </button>
+                  <div id="admin-cropped-preview-wrap" class="hidden bg-white border border-pink-200 rounded-xl p-2 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <img id="admin-cropped-preview-img" src="" alt="Preview" class="w-12 h-12 rounded-lg object-contain border bg-white shrink-0">
+                      <div class="min-w-0">
+                        <p class="text-[11px] font-extrabold text-emerald-700">✅ ပုံတည့်မတ်ပြီးပါပြီ</p>
+                        <p class="text-[10px] text-gray-500 truncate">OWN Stock ပုံစာရင်းထဲသို့ ထည့်ပြီး</p>
+                      </div>
+                    </div>
+                    <button type="button" onclick="downloadCroppedAdminImage()" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold px-2.5 py-1.5 rounded-lg text-[10px] shrink-0">⬇️ သိမ်းမည်</button>
+                  </div>
                 </div>
-              </label>
+              </div>
+
               <label class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-amber-200 bg-amber-50/60 cursor-pointer">
                 <input type="checkbox" id="feat-sw-luckydraw" onchange="saveAutoSystemSwitches()" class="w-4 h-4 mt-0.5 accent-amber-600 rounded">
                 <div>
@@ -1315,6 +1339,35 @@
                   <p class="text-[11px] text-gray-600 mt-0.5">နောင်လာမည့် ကံစမ်းမဲ အစီအစဉ်များကို Admin မှ တစ်ချက်နှိပ် ဖွင့်/ပိတ် ထိန်းချုပ်ရန်</p>
                 </div>
               </label>
+            </div>
+          </div>
+
+          <!-- IMAGE ROTATE & CROP MODAL -->
+          <div id="admin-image-cropper-modal" onclick="closeAdminImageCropper()" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+            <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full p-4 shadow-2xl border-2 border-pink-300 space-y-3">
+              <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="text-sm font-extrabold text-gray-900">✂️ စောင်းနေသောပုံ တည့်မတ်ပြီး ဖြတ်ညှိပါ</h3>
+                <button type="button" onclick="closeAdminImageCropper()" class="text-gray-400 hover:text-gray-800 text-xl font-bold px-1">✕</button>
+              </div>
+              <div class="w-full h-64 bg-gray-100 rounded-xl overflow-hidden border border-gray-200">
+                <img id="admin-cropper-target-img" src="" alt="" class="max-w-full block">
+              </div>
+              <div class="space-y-1 bg-gray-50 border rounded-xl px-3 py-2 text-xs">
+                <div class="flex justify-between font-extrabold text-gray-700">
+                  <span>🔄 စောင်းနေသည်ကို တည့်ရန် (Rotate)</span>
+                  <span id="admin-cropper-deg-label" class="text-pink-600">0°</span>
+                </div>
+                <input type="range" id="admin-cropper-fine-slider" min="-45" max="45" value="0" oninput="fineRotateAdminCropper(this.value)" class="w-full accent-pink-600 cursor-pointer">
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-xs">
+                <button type="button" onclick="rotateAdminCropper90(-90)" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-extrabold py-2 rounded-xl border border-gray-300">↺ ဘယ် 90°</button>
+                <button type="button" onclick="resetAdminCropper()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-extrabold py-2 rounded-xl border border-gray-300">🔄 မူလအတိုင်း</button>
+                <button type="button" onclick="rotateAdminCropper90(90)" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-extrabold py-2 rounded-xl border border-gray-300">↻ ညာ 90°</button>
+              </div>
+              <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeAdminImageCropper()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-extrabold py-2.5 rounded-xl text-xs">မလုပ်တော့ပါ</button>
+                <button type="button" onclick="applyAdminImageCrop()" class="flex-1 bg-pink-600 hover:bg-pink-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">✅ အတည်ပြုမည်</button>
+              </div>
             </div>
           </div>
 
@@ -8365,6 +8418,121 @@
         setInterval(() => refreshCustomerOrders(false), 25000);
         setInterval(() => updateCancelCountdowns(), 1000);
       }
+    }
+
+    // ==================== IMAGE ROTATE & CROPPER LOGIC ====================
+    let adminCropperInstance = null;
+    let adminCropperBaseDeg = 0;
+    let lastCroppedAdminBase64 = '';
+
+    function openAdminImageCropper(event) {
+      const file = event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const modal = document.getElementById('admin-image-cropper-modal');
+        const imgEl = document.getElementById('admin-cropper-target-img');
+        if (!modal || !imgEl) return;
+
+        imgEl.src = e.target.result;
+        modal.classList.remove('hidden');
+
+        adminCropperBaseDeg = 0;
+        const slider = document.getElementById('admin-cropper-fine-slider');
+        const degLbl = document.getElementById('admin-cropper-deg-label');
+        if (slider) slider.value = '0';
+        if (degLbl) degLbl.innerText = '0°';
+
+        if (adminCropperInstance) {
+          adminCropperInstance.destroy();
+          adminCropperInstance = null;
+        }
+
+        if (typeof Cropper !== 'undefined') {
+          adminCropperInstance = new Cropper(imgEl, {
+            aspectRatio: 1,
+            viewMode: 1,
+            dragMode: 'move',
+            autoCropArea: 0.88,
+            background: false,
+            guides: true,
+            center: true
+          });
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function fineRotateAdminCropper(deg) {
+      if (!adminCropperInstance) return;
+      const degLbl = document.getElementById('admin-cropper-deg-label');
+      if (degLbl) degLbl.innerText = deg + '°';
+      adminCropperInstance.rotateTo(adminCropperBaseDeg + parseInt(deg, 10));
+    }
+
+    function rotateAdminCropper90(deg) {
+      if (!adminCropperInstance) return;
+      adminCropperBaseDeg = (adminCropperBaseDeg + deg) % 360;
+      const fineDeg = parseInt(document.getElementById('admin-cropper-fine-slider')?.value, 10) || 0;
+      adminCropperInstance.rotateTo(adminCropperBaseDeg + fineDeg);
+    }
+
+    function resetAdminCropper() {
+      if (!adminCropperInstance) return;
+      adminCropperBaseDeg = 0;
+      const slider = document.getElementById('admin-cropper-fine-slider');
+      const degLbl = document.getElementById('admin-cropper-deg-label');
+      if (slider) slider.value = '0';
+      if (degLbl) degLbl.innerText = '0°';
+      adminCropperInstance.reset();
+    }
+
+    function closeAdminImageCropper() {
+      document.getElementById('admin-image-cropper-modal')?.classList.add('hidden');
+      const fileInp = document.getElementById('admin-cropper-file-input');
+      if (fileInp) fileInp.value = '';
+      if (adminCropperInstance) {
+        adminCropperInstance.destroy();
+        adminCropperInstance = null;
+      }
+    }
+
+    function applyAdminImageCrop() {
+      if (!adminCropperInstance) return;
+      const canvas = adminCropperInstance.getCroppedCanvas({
+        width: 800,
+        height: 800,
+        fillColor: '#ffffff',
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: 'high'
+      });
+      if (!canvas) return;
+
+      lastCroppedAdminBase64 = canvas.toDataURL('image/jpeg', 0.82);
+
+      const prevImg = document.getElementById('admin-cropped-preview-img');
+      const prevWrap = document.getElementById('admin-cropped-preview-wrap');
+      if (prevImg) prevImg.src = lastCroppedAdminBase64;
+      if (prevWrap) prevWrap.classList.remove('hidden');
+
+      if (Array.isArray(ownPhotos) && ownPhotos.length < 3) {
+        ownPhotos.push({ url: '', fileId: '', base64: lastCroppedAdminBase64, modified: true });
+        if (typeof renderOwnPhotoSlots === 'function') renderOwnPhotoSlots();
+      }
+
+      closeAdminImageCropper();
+      showBannerNoti('✅ ပုံတည့်မတ်ပြီးပါပြီ', 'နောက်ခံအဖြူ 1:1 အချိုးဖြင့် OWN Stock ပုံစာရင်းထဲသို့ ထည့်သွင်းပြီးပါပြီ။');
+    }
+
+    function downloadCroppedAdminImage() {
+      if (!lastCroppedAdminBase64) return;
+      const a = document.createElement('a');
+      a.href = lastCroppedAdminBase64;
+      a.download = 'minitrend_straight_' + Date.now() + '.jpg';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
     }
 
     init();
