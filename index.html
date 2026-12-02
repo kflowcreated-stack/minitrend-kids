@@ -4540,7 +4540,44 @@
       } catch (e) {}
     }
 
-    function buildThreeStageProgressHtml(status, riderName) {
+    function extractYmdDateOnly(raw) {
+      const m = (raw || '').toString().trim().match(/(\d{4}-\d{2}-\d{2})/);
+      return m ? m[1] : '';
+    }
+
+    function addDaysToYmd(ymd, daysToAdd) {
+      if (!ymd) return '';
+      const parts = ymd.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return '';
+      const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + daysToAdd));
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(dt.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getDeliveredDateForOrder(orderObj) {
+      if (!orderObj) return '';
+      const fromServer = extractYmdDateOnly(
+        orderObj.deliveredAt || orderObj.codConfirmedAt || orderObj.completedAt || orderObj.updatedAt || ''
+      );
+      if (fromServer) return fromServer;
+      const oid = orderObj.orderId || '';
+      if (!oid) return '';
+      try {
+        const map = JSON.parse(localStorage.getItem('mt_cust_delivered_dates_v1') || '{}');
+        if (map[oid]) return map[oid];
+        const todayMm = extractYmdDateOnly(getClientMyanmarTimeStr());
+        if (todayMm) {
+          map[oid] = todayMm;
+          localStorage.setItem('mt_cust_delivered_dates_v1', JSON.stringify(map));
+          return todayMm;
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function buildThreeStageProgressHtml(status, riderName, orderObj = null) {
       if (status === 'ပယ်ဖျက်ပြီး') {
         return `<div class="bg-gray-200 text-gray-800 rounded-xl px-3 py-2 text-xs font-extrabold text-center">❌ ဤအော်ဒါကို ပယ်ဖျက်ပြီးပါပြီ</div>`;
       }
@@ -4555,29 +4592,35 @@
       const l1 = step >= 2 ? 'bg-emerald-500' : 'bg-gray-200';
       const l2 = step >= 3 ? 'bg-emerald-500' : 'bg-gray-200';
 
+      const orderDate = orderObj ? extractYmdDateOnly(orderObj.dateTime) : '';
+      const estDeliveryDate = orderDate ? addDaysToYmd(orderDate, 2) : '';
+      const deliveredDate = (step === 3 && orderObj) ? getDeliveredDateForOrder(orderObj) : '';
+
       return `
         <div class="pt-2">
-          <div class="flex items-center justify-between">
-            <div class="flex flex-col items-center w-20 text-center">
+          <div class="flex items-start justify-between">
+            <div class="flex flex-col items-center w-[86px] sm:w-24 text-center">
               <span class="w-6 h-6 rounded-full ${s1} text-[11px] font-extrabold flex items-center justify-center">✓</span>
               <span class="text-[10px] font-extrabold text-emerald-700 mt-1 leading-tight">အော်ဒါလက်ခံပြီး</span>
+              <span class="text-[9px] font-bold text-gray-500 mt-0.5 whitespace-nowrap">${orderDate ? escapeHtml(orderDate) : '&nbsp;'}</span>
             </div>
-            <div class="flex-1 h-1 ${l1} rounded-full -mt-4"></div>
-            <div class="flex flex-col items-center w-20 text-center">
+            <div class="flex-1 h-1 ${l1} rounded-full mt-2.5"></div>
+            <div class="flex flex-col items-center w-[86px] sm:w-24 text-center">
               <span class="w-6 h-6 rounded-full ${s2} text-[11px] font-extrabold flex items-center justify-center">${step >= 2 ? '🚚' : '2'}</span>
               <span class="text-[10px] font-extrabold ${step >= 2 ? 'text-emerald-700' : 'text-gray-400'} mt-1 leading-tight">လာပို့နေပြီ</span>
+              <span class="text-[9px] font-bold ${step >= 2 ? 'text-emerald-600' : 'text-gray-400'} mt-0.5 whitespace-nowrap">${estDeliveryDate ? escapeHtml(estDeliveryDate) : '&nbsp;'}</span>
             </div>
-            <div class="flex-1 h-1 ${l2} rounded-full -mt-4"></div>
-            <div class="flex flex-col items-center w-20 text-center">
+            <div class="flex-1 h-1 ${l2} rounded-full mt-2.5"></div>
+            <div class="flex flex-col items-center w-[86px] sm:w-24 text-center">
               <span class="w-6 h-6 rounded-full ${s3} text-[11px] font-extrabold flex items-center justify-center">${step >= 3 ? '🎉' : '3'}</span>
               <span class="text-[10px] font-extrabold ${step >= 3 ? 'text-emerald-700' : 'text-gray-400'} mt-1 leading-tight">ပို့ပြီး</span>
+              <span class="text-[9px] font-bold ${step >= 3 ? 'text-emerald-600' : 'text-gray-400'} mt-0.5 whitespace-nowrap">${deliveredDate ? escapeHtml(deliveredDate) : '&nbsp;'}</span>
             </div>
           </div>
           ${step === 2 && riderName ? `<p class="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1 mt-2 text-center">🚚 ပို့ဆောင်သူ: ${escapeHtml(riderName)} လာပို့နေပါပြီ</p>` : ''}
         </div>
       `;
     }
-
     function renderCustomerTrackingUI() {
       const dot = document.getElementById('active-order-dot');
       const numEl = document.getElementById('cm-orders-num');
@@ -4599,7 +4642,7 @@
               <span class="font-extrabold text-gray-900">📦 လက်ရှိအော်ဒါ: ${escapeHtml(topOrd.orderId)}</span>
               <span class="text-pink-600 font-extrabold">${Number(topOrd.grandTotal).toLocaleString()} Ks ▸</span>
             </div>
-            ${buildThreeStageProgressHtml(topOrd.status, topOrd.riderName)}
+            ${buildThreeStageProgressHtml(topOrd.status, topOrd.riderName, topOrd)}
           </div>
         `;
       }
@@ -4655,7 +4698,7 @@
               <span class="font-extrabold text-gray-900">🧾 ${escapeHtml(o.orderId)}</span>
               <span class="text-[11px] text-gray-500">⏰ ${escapeHtml(o.dateTime)}</span>
             </div>
-            ${buildThreeStageProgressHtml(o.status, o.riderName)}
+            ${buildThreeStageProgressHtml(o.status, o.riderName, o)}
             <div class="space-y-1.5">${itemsCardsHtml}</div>
             <p class="text-xs font-extrabold text-emerald-700 text-right">💰 စုစုပေါင်း (COD): ${Number(o.grandTotal).toLocaleString()} ကျပ်</p>
             ${cancelBtnHtml}
