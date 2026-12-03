@@ -397,11 +397,16 @@
             <div>
               <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
                 <label class="block text-xs font-extrabold text-gray-700">📝 ပစ္စည်းအကြောင်းအရာ (Description)</label>
-                <button type="button" id="btn-rs-ai-desc" onclick="generateShopAiDescription()" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 active:scale-95 text-white font-extrabold text-[11px] px-2.5 py-1 rounded-lg shadow-sm transition shrink-0">
-                  ✨ AI ဖြင့် Description ရေးမည်
-                </button>
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button type="button" id="btn-rs-offline-desc" onclick="fillShopOfflineAutoDescription(true)" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-[11px] px-2.5 py-1 rounded-lg shadow-sm transition">
+                    ⚡ Auto ဖြည့် (Offline)
+                  </button>
+                  <button type="button" id="btn-rs-ai-desc" onclick="generateShopAiDescription()" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 active:scale-95 text-white font-extrabold text-[11px] px-2.5 py-1 rounded-lg shadow-sm transition">
+                    ✨ AI ဖြင့်ရေး
+                  </button>
+                </div>
               </div>
-              <textarea id="rs-desc" rows="4" placeholder="အထည်သား၊ အရောင်၊ အသုံးပြုပုံ သို့မဟုတ် ဆေးအညွှန်း... (ပုံရွေးပြီး '✨ AI ဖြင့် Description ရေးမည်' နှိပ်၍လည်း အလိုအလျောက် ရေးနိုင်သည်)" class="w-full border-2 border-amber-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-amber-500"></textarea>
+              <textarea id="rs-desc" rows="4" placeholder="အထည်သား၊ အရောင်၊ အသုံးပြုပုံ သို့မဟုတ် ဆေးအညွှန်း... (ပုံရွေးလျှင် အလိုအလျောက် ဖြည့်ပေးမည် / ⚡ Auto ဖြည့် နှိပ်၍လည်း ရသည်)" class="w-full border-2 border-amber-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-amber-500"></textarea>
               <p id="rs-ai-status" class="hidden text-[11px] font-bold mt-1 leading-relaxed"></p>
             </div>
 
@@ -1174,6 +1179,10 @@
       const files = Array.from(event.target.files || []);
       event.target.value = '';
       if (files.length === 0) return;
+
+      if (restockPhotos.length === 0 && files[0] && files[0].name) {
+        autoFillShopFormFromFilename(files[0].name);
+      }
 
       const remaining = MAX_RESTOCK_PHOTOS - restockPhotos.length;
       if (remaining <= 0) {
@@ -2633,6 +2642,215 @@
       if (btn) {
         btn.disabled = false;
         btn.innerText = '✨ AI ဖြင့် Description ရေးမည်';
+      }
+    }
+
+    // ==================== STEP 4B: OFFLINE AUTO-FILL (ADMIN PANEL STYLE, 0 ERROR) ====================
+    function isGenericCameraFilename(baseName) {
+      const s = (baseName || '').trim();
+      if (!s) return true;
+      return /^(?:(?:img|dsc|pxl|vid|mvimg|screenshot|fb_img|received|photo|image|viber_image|whatsapp[\s_-]*image|camera)[\s_-]*)?[\d\s_-]+$/i.test(s);
+    }
+
+    function toMyanmarDigitsShop(numStr) {
+      const map = ['၀', '၁', '၂', '၃', '၄', '၅', '၆', '၇', '၈', '၉'];
+      return String(numStr || '').replace(/[0-9]/g, d => map[parseInt(d, 10)]);
+    }
+
+    function buildOfflineBurmeseDescription(titleStr, categoryStr, colorStr, rawSourceName) {
+      const title = (titleStr || '').trim();
+      const cat = (categoryStr || '').trim();
+      const color = (colorStr || '').trim();
+      const combined = `${title} ${rawSourceName || ''}`;
+      const pcsMatch = combined.match(/(\d+)\s*(?:pcs|pc|sheets?|sheet|ခု|ရွက်)\b/i);
+      const countMm = pcsMatch ? toMyanmarDigitsShop(pcsMatch[1]) : '';
+      const isHandMouth = /hand\s*&?\s*mouth|mouth\s*&?\s*hand|လက်နှင့်ပါးစပ်|ပါးစပ်နှင့်လက်/i.test(combined);
+      const isWipeOrTissue = /wipe|tissue|တစ်ရှူး/i.test(combined);
+      const isPant = /\bpant(?:s)?\b|pull\s*up/i.test(combined);
+      const isDiaper = /\bdiaper(?:s)?\b|ဒိုင်ဘာ/i.test(combined) || cat === 'ဒိုင်ဘာ';
+      const isKidsMed = /ဖျား|ချောင်းဆိုး|နှာစေး|ဗီတာမင်|အားဆေး|သောက်ဆေး|လိမ်းဆေး|syrup|drops|vitamin|fever|cough|paracetamol|balm|gel|ointment/i.test(combined);
+
+      if (isKidsMed) {
+        return `• ပစ္စည်းအမည် — ${title || 'ကလေးသုံး ဆေး/ဗီတာမင်'}\n` +
+          `• အသုံးပြုရန် — ဖျားနာ / ချောင်းဆိုး / နှာစေး / အားဖြည့် (ဗူးပါအညွှန်းအတိုင်း ပြင်ဆင်ပါ)\n` +
+          `• သင့်တော်သောအသက် — (ဥပမာ - ၁ နှစ် မှ ၆ နှစ်အထိ)\n` +
+          `• တိုက်ကျွေးရန်အချိန် — အစာစားပြီး တစ်နေ့ ( __ ) ကြိမ်\n` +
+          `⚠️ ဆေးညွှန်း သို့မဟုတ် ဆရာဝန်ညွှန်ကြားချက်အတိုင်း အသုံးပြုပါ။`;
+      }
+
+      if (isWipeOrTissue) {
+        const qtyPhrase = countMm ? ` (အရွက် ${countMm} ပါ)` : '';
+        const targetArea = isHandMouth
+          ? 'ကလေးငယ်များ၏ လက်နှင့် ပါးစပ်တစ်ဝိုက်ကို ဘေးကင်းစွာ သန့်စင်ပေးနိုင်သည့်'
+          : 'ကလေးငယ်များ၏ နုနယ်သော အသားအရေကို ညင်သာစွာ သန့်စင်ပေးနိုင်သည့်';
+        return `${targetArea} တစ်ရှူးစို${qtyPhrase} ဖြစ်ပါသည်။ ချည်သားအဆီအနှစ် (Cotton) ပါဝင်ပြီး နုနယ်သော အသားအရေကို အစိုဓာတ်ထိန်းပေးပါသည်။\n` +
+          `သုံးပုံသုံးနည်း - အဖုံးဖွင့်၍ ${isHandMouth ? 'ပါးစပ်နှင့် လက်များကို' : 'လိုအပ်သောနေရာကို'} ညင်သာစွာ သုတ်ပေးပြီး အဖုံးကို လုံခြုံစွာ ပြန်ပိတ်ပါ (အိမ်သာခွက်ထဲ မစွန့်ပစ်ရ)`;
+      }
+
+      if (isDiaper || isPant) {
+        const qtyPhrase = countMm ? ` (${countMm} ခုပါ)` : '';
+        return `စုပ်ယူအားကောင်းမွန်ပြီး စိမ့်ထွက်မှုမရှိဘဲ ခြောက်သွေ့သက်သောင့်သက်သာ ရှိစေမည့် ဒိုင်ဘာ${qtyPhrase} ဖြစ်ပါသည်။ လေဝင်လေထွက်ကောင်းမွန်ပြီး ကလေးငယ်အသားအရေအတွက် နူးညံ့စိတ်ချရပါသည်။\n` +
+          `သုံးပုံသုံးနည်း - ကလေးငယ်၏ ခန္ဓာကိုယ်နှင့် အနေတော်ဝတ်ဆင်ပေးပြီး ဘေးနှစ်ဖက်ကို ယားယံမှုမရှိအောင် သေချာညှိပေးပါ။`;
+      }
+
+      if (['ဝမ်းဆက်', 'နွေရာသီဝတ်', 'အင်္ကျီ', 'ဘောင်းဘီ', 'အနှီး', 'လက်အိတ်၊ ခြေအိတ်'].includes(cat)) {
+        const colorNote = color ? ` (${color})` : '';
+        return `${title || cat}${colorNote} သည် အထည်သားနူးညံ့အေးမြပြီး ကလေးငယ်များအတွက် ဝတ်ဆင်ရ သက်သောင့်သက်သာ ရှိစေပါသည်။ ချွေးစုပ်အားကောင်းမွန်ပြီး နုနယ်သော အသားအရေနှင့် သင့်တော်ပါသည်။\n` +
+          `ထိန်းသိမ်းနည်း - ကလေးသုံး ဆပ်ပြာပျော့ဖြင့် ညင်သာစွာ လျှော်ဖွပ်ပြီး အရိပ်ထဲတွင် အခြောက်လှန်းပါ။`;
+      }
+
+      if (cat === 'ဖိနပ်' || cat === 'ဦးထုတ်') {
+        const colorNote = color ? ` (${color})` : '';
+        return `${title || cat}${colorNote} သည် ပေါ့ပါးနူးညံ့ပြီး ကလေးငယ်များ ဝတ်ဆင်ရ အဆင်ပြေသက်သောင့်သက်သာ ရှိစေမည့် ဒီဇိုင်းလှပသော ပစ္စည်းဖြစ်ပါသည်။\n` +
+          `အကြံပြုချက် - ကလေးငယ်၏ အသက်အရွယ်/အရွယ်အစားနှင့် အနေတော် ရွေးချယ်ဝတ်ဆင်ပေးပါ။`;
+      }
+
+      if (cat === 'ကစားစရာ' || cat === 'သင်ကြားရေး') {
+        return `${title || cat} သည် ကလေးငယ်များ၏ ဉာဏ်ရည်ဖွံ့ဖြိုးမှုနှင့် ဖန်တီးနိုင်စွမ်းကို မြှင့်တင်ပေးနိုင်သည့် ဘေးကင်းစိတ်ချရသော ပစ္စည်းဖြစ်ပါသည်။\n` +
+          `သုံးပုံသုံးနည်း - မိဘအုပ်ထိန်းသူများနှင့်အတူ ပျော်ရွှင်စွာ ဆော့ကစား/သင်ယူနိုင်ပြီး အသုံးပြုပြီးတိုင်း သပ်ရပ်စွာ သိမ်းဆည်းပါ။`;
+      }
+
+      if (cat === 'Baby Kits' || cat === 'ကုတင်၊ ပုခက်') {
+        return `${title || cat} သည် မွေးကင်းစနှင့် ကလေးငယ်များအတွက် အရည်အသွေးကောင်းမွန်ပြီး ဘေးကင်းစိတ်ချစွာ အသုံးပြုနိုင်သော ပစ္စည်းဖြစ်ပါသည်။\n` +
+          `သုံးပုံသုံးနည်း - အသုံးမပြုမီ သန့်ရှင်းမှုစစ်ဆေးပြီး အသုံးပြုပြီးတိုင်း သပ်ရပ်လုံခြုံစွာ သိမ်းဆည်းထားပါ။`;
+      }
+
+      return `${title || 'ကလေးသုံးပစ္စည်း'} သည် အရည်အသွေးကောင်းမွန်ပြီး ကလေးငယ်များအတွက် စိတ်ချလက်ချ အသုံးပြုနိုင်ပါသည်။\n` +
+        `သုံးပုံသုံးနည်း - အသုံးပြုပြီးတိုင်း သပ်ရပ်စွာ သိမ်းဆည်းထားပါ။`;
+    }
+
+    function autoFillShopFormFromFilename(fileName) {
+      if (!fileName || restockMode !== 'new') return;
+      let base = fileName.replace(/\.[^/.]+$/, '').trim();
+      const statusEl = document.getElementById('rs-ai-status');
+
+      if (!base || isGenericCameraFilename(base)) {
+        const descEl = document.getElementById('rs-desc');
+        if (descEl && !descEl.value.trim()) {
+          fillShopOfflineAutoDescription(false);
+        }
+        return;
+      }
+
+      let detectedPrice = 0;
+      const mExplicit = base.match(/[\s_-](\d{3,7})\s*(?:ks|kyat|ကျပ်)$/i);
+      const mDashEnd = base.match(/-(\d{3,7})$/);
+      const mSpaceEnd = base.match(/[\s_](\d{4,7})$/);
+      if (mExplicit) {
+        detectedPrice = parseInt(mExplicit[1], 10) || 0;
+        base = base.slice(0, mExplicit.index).trim();
+      } else if (mDashEnd) {
+        detectedPrice = parseInt(mDashEnd[1], 10) || 0;
+        base = base.slice(0, mDashEnd.index).trim();
+      } else if (mSpaceEnd) {
+        detectedPrice = parseInt(mSpaceEnd[1], 10) || 0;
+        base = base.slice(0, mSpaceEnd.index).trim();
+      }
+
+      const priceEl = document.getElementById('rs-price');
+      if (priceEl && !priceEl.value && detectedPrice >= 500) priceEl.value = detectedPrice;
+
+      const lower = base.toLowerCase();
+      let detectedCat = '';
+      if (/diaper|pant|wipe|tissue|ဒိုင်ဘာ|တစ်ရှူး|pampers|huggies|mamypoko|kumo|hippo|lovely|wasuka|happy mammy|good baby|baby ken|baby mia|bair lay|double love|lebay|city selection/.test(lower)) {
+        detectedCat = 'ဒိုင်ဘာ';
+      } else if (/wash|lotion|powder|oil|shampoo|soap|bottle|နို့ဘူး|ဆပ်ပြာ|baby kit|syrup|vitamin|drops/.test(lower)) {
+        detectedCat = 'Baby Kits';
+      } else if (/shoe|sandal|slipper|ဖိနပ်/.test(lower)) {
+        detectedCat = 'ဖိနပ်';
+      } else if (/hat|cap|ဦးထုတ်/.test(lower)) {
+        detectedCat = 'ဦးထုတ်';
+      } else if (/toy|ကစားစရာ/.test(lower)) {
+        detectedCat = 'ကစားစရာ';
+      }
+
+      const catSel = document.getElementById('rs-category');
+      if (detectedCat && catSel && [...catSel.options].some(o => o.value === detectedCat)) {
+        catSel.value = detectedCat;
+        updateRestockSizeOptions();
+      }
+
+      const colorMap = [
+        { re: /\b(pink|rose)\b/i, mm: 'ပန်းရောင်' },
+        { re: /\b(blue|sky\s*blue|navy)\b/i, mm: 'အပြာရောင်' },
+        { re: /\b(green|mint)\b/i, mm: 'အစိမ်းရောင်' },
+        { re: /\b(yellow|gold)\b/i, mm: 'အဝါရောင်' },
+        { re: /\b(white)\b/i, mm: 'အဖြူရောင်' },
+        { re: /\b(purple|violet)\b/i, mm: 'ခရမ်းရောင်' },
+        { re: /\b(red)\b/i, mm: 'အနီရောင်' },
+        { re: /\b(orange)\b/i, mm: 'လိမ္မော်ရောင်' },
+        { re: /\b(grey|gray)\b/i, mm: 'မီးခိုးရောင်' },
+        { re: /\b(brown)\b/i, mm: 'အညိုရောင်' }
+      ];
+      let detectedColorMm = '';
+      for (const cm of colorMap) {
+        if (cm.re.test(base)) {
+          detectedColorMm = cm.mm;
+          break;
+        }
+      }
+      const colorEl = document.getElementById('rs-color');
+      if (colorEl && !colorEl.value.trim() && detectedColorMm) colorEl.value = detectedColorMm;
+
+      const pcsMatch = base.match(/(\d+)\s*(?:pcs|pc|sheets?|sheet|ခု|ရွက်)\b/i);
+      const countMm = pcsMatch ? toMyanmarDigitsShop(pcsMatch[1]) : '';
+      const isHandMouth = /hand\s*&?\s*mouth|mouth\s*&?\s*hand|လက်နှင့်ပါးစပ်|ပါးစပ်နှင့်လက်/i.test(base);
+      const isWetTissue = /wet\s*tissue|wet\s*wipe|တစ်ရှူးစို/i.test(base);
+      const isWipeOrTissue = /wipe|tissue|တစ်ရှူး/i.test(base);
+      const isPant = /\bpant(?:s)?\b|pull\s*up/i.test(base);
+      const isDiaper = /\bdiaper(?:s)?\b|ဒိုင်ဘာ/i.test(base);
+
+      const knownBrandMatch = base.match(/^(Happy Mammy|City Selection|Kumo Kidz|Baby Ken|Baby Mia|Bair Lay|Double Love|Good Baby|Babi Mild|MamyPoko|Pampers|Huggies|Wasuka|Hippo|Lovely|Royal|Lebay)\b/i);
+      const brandPart = knownBrandMatch ? knownBrandMatch[1].trim() : (base.split(/[\s(]/)[0] || '').trim();
+
+      let burmeseTitle = '';
+      if (isWipeOrTissue) {
+        const typeMm = isHandMouth ? 'ကလေးသုံး လက်နှင့်ပါးစပ်သုတ် တစ်ရှူးစို' : (isWetTissue ? 'ကလေးသုံး တစ်ရှူးစို' : 'ကလေးသုံး တစ်ရှူး');
+        const unitLabel = countMm ? ` / အရွက် ${countMm} ပါ` : '';
+        const colorPart = detectedColorMm ? ` - ${detectedColorMm}` : '';
+        burmeseTitle = `${brandPart ? brandPart + ' ' : ''}${typeMm}${colorPart}${unitLabel}`.trim();
+      } else if (isDiaper || isPant) {
+        const kindMm = isPant ? 'ကလေးသုံး ဒိုင်ဘာဘောင်းဘီ' : 'ကလေးသုံး ဒိုင်ဘာ';
+        const colorPart = detectedColorMm ? ` - ${detectedColorMm}` : '';
+        const countPart = countMm ? ` (${countMm} ခုပါ)` : '';
+        burmeseTitle = `${brandPart ? brandPart + ' ' : ''}${kindMm}${colorPart}${countPart}`.trim();
+      } else {
+        burmeseTitle = base.replace(/\s*\(1Pack-[^)]+\)/gi, '').trim();
+      }
+
+      const nameEl = document.getElementById('rs-name');
+      if (nameEl && !nameEl.value.trim()) nameEl.value = burmeseTitle || base;
+
+      const descEl = document.getElementById('rs-desc');
+      if (descEl && !descEl.value.trim()) {
+        descEl.value = buildOfflineBurmeseDescription(
+          nameEl ? nameEl.value.trim() : burmeseTitle,
+          catSel ? catSel.value : '',
+          colorEl ? colorEl.value.trim() : detectedColorMm,
+          base
+        );
+        if (statusEl) {
+          statusEl.className = 'text-[11px] font-extrabold text-emerald-700 mt-1 leading-relaxed';
+          statusEl.innerText = '⚡ ပုံဖိုင်အမည်မှ Auto-Fill ဖြည့်ပေးပြီးပါပြီ (လိုအပ်သလို ပြင်ဆင်နိုင်သည်)';
+          statusEl.classList.remove('hidden');
+        }
+      }
+    }
+
+    function fillShopOfflineAutoDescription(forceOverwrite = true) {
+      const nameVal = (document.getElementById('rs-name')?.value || '').trim();
+      const catVal = document.getElementById('rs-category')?.value || '';
+      const colorVal = (document.getElementById('rs-color')?.value || '').trim();
+      const descEl = document.getElementById('rs-desc');
+      const statusEl = document.getElementById('rs-ai-status');
+      if (!descEl) return;
+      if (!forceOverwrite && descEl.value.trim()) return;
+
+      descEl.value = buildOfflineBurmeseDescription(nameVal, catVal, colorVal, nameVal);
+      if (statusEl) {
+        statusEl.className = 'text-[11px] font-extrabold text-emerald-700 mt-1 leading-relaxed';
+        statusEl.innerText = '⚡ Offline Auto Description ဖြည့်ပြီးပါပြီ (0 Error — စိတ်ကြိုက်ပြင်ဆင်နိုင်သည်)';
+        statusEl.classList.remove('hidden');
       }
     }
 
