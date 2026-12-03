@@ -1669,8 +1669,11 @@
       autoShopQuietMuteEnabled: true,
       outfitBoardEnabled: false,
       luckyDrawEnabled: false,
+      disabledProducts: {},
+      closedShops: {},
       updatedAt: ''
     };
+    let lastVisibilityLocalEditTs = 0;
 
     window.__adminPreviewMap = {};
     window.__custOrderImgMap = {};
@@ -1752,6 +1755,20 @@
       if (st.promoOverrides && typeof st.promoOverrides === 'object' && (Date.now() - lastPromoLocalEditTs > 15000)) {
         promoOverridesMap = { ...st.promoOverrides };
         savePromoOverrides();
+      }
+      if (Date.now() - lastVisibilityLocalEditTs > 10000) {
+        if (st.disabledProducts && typeof st.disabledProducts === 'object') {
+          centralSettings.disabledProducts = { ...st.disabledProducts };
+        }
+        if (st.closedShops && typeof st.closedShops === 'object') {
+          centralSettings.closedShops = { ...st.closedShops };
+        }
+        try {
+          localStorage.setItem('mt_visibility_cache_v1', JSON.stringify({
+            disabledProducts: centralSettings.disabledProducts || {},
+            closedShops: centralSettings.closedShops || {}
+          }));
+        } catch (e) {}
       }
 
       populateCentralSettingsForm(centralSettings);
@@ -2831,11 +2848,37 @@
       return out;
     }
 
+    function getProductSaleKey(name, shopId) {
+      return normalizeProdKey(name) + '|' + normalizeShopId(shopId);
+    }
+
+    function isProductDisabledByAdmin(name, shopId) {
+      const map = (centralSettings && centralSettings.disabledProducts && typeof centralSettings.disabledProducts === 'object')
+        ? centralSettings.disabledProducts : {};
+      return !!map[getProductSaleKey(name, shopId)];
+    }
+
+    function isShopTemporarilyClosed(shopId) {
+      const sid = normalizeShopId(shopId);
+      if (sid === 'OWN') return false;
+      const map = (centralSettings && centralSettings.closedShops && typeof centralSettings.closedShops === 'object')
+        ? centralSettings.closedShops : {};
+      return !!map[sid];
+    }
+
+    function isProductVisibleToCustomer(p) {
+      if (!p || !p.name) return false;
+      if (isShopTemporarilyClosed(p.shopId)) return false;
+      if (isProductDisabledByAdmin(p.name, p.shopId)) return false;
+      return true;
+    }
+
     function getCustomerBuyBoxProducts(sizeIdx = -1) {
-      if (centralSettings.autoBuyBoxEnabled === false) return allProducts.slice();
+      const visibleProducts = allProducts.filter(p => isProductVisibleToCustomer(p));
+      if (centralSettings.autoBuyBoxEnabled === false) return visibleProducts;
       const groups = {};
       const order = [];
-      allProducts.forEach(p => {
+      visibleProducts.forEach(p => {
         const key = normalizeProdKey(p.name);
         if (!key) return;
         if (!groups[key]) {
@@ -4020,7 +4063,7 @@
       const key = normalizeProdKey(item && item.name);
       if (!key) return null;
       return getCustomerBuyBoxProducts(-1).find(x => normalizeProdKey(x.name) === key)
-        || allProducts.find(x => normalizeProdKey(x.name) === key)
+        || allProducts.find(x => isProductVisibleToCustomer(x) && normalizeProdKey(x.name) === key)
         || null;
     }
 
@@ -6595,7 +6638,7 @@
       const riders = d.riders || [];
       const shops = d.shops || [];
 
-      const pendingShopReqs = shops.filter(s => s.approvalStatus === 'Pending').length;
+      const pendingShopReqs = shops.filter(s => s.approvalStatus === 'Pending' || !!s.statusRequest).length;
       const shopBadgeEl = document.getElementById('adm-badge-shops');
       if (shopBadgeEl) {
         shopBadgeEl.innerText = pendingShopReqs;
@@ -6742,6 +6785,7 @@
               ? `<button type="button" onclick="openAdminItemPreview('${chkKey}')" class="w-10 h-10 rounded-lg overflow-hidden border border-pink-200 shrink-0 bg-white"><img src="${escapeHtml(it.image)}" class="w-full h-full object-cover object-top"></button>`
               : `<div class="w-10 h-10 rounded-lg border bg-gray-100 flex items-center justify-center text-[9px] text-gray-400 shrink-0">ပုံမရှိ</div>`;
 
+            const isItemSaleOff = isProductDisabledByAdmin(it.name, it.shopId);
             return `
               <div class="flex items-center gap-2 px-2 py-1.5 rounded-lg border ${isChecked ? 'bg-emerald-50 border-emerald-300' : 'bg-gray-50 border-gray-200'}">
                 <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="togglePackingCheck('${chkKey}')" class="w-4 h-4 accent-emerald-600 shrink-0">
@@ -6757,6 +6801,7 @@
                     <span class="bg-gray-900 text-white px-1.5 rounded">x${it.qty}</span>
                   </div>
                 </div>
+                <button type="button" onclick="adminToggleProductSaleByPreviewKey('${chkKey}', this)" class="${isItemSaleOff ? 'bg-red-600 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100'} text-[10px] font-extrabold px-2 py-1 rounded-lg shrink-0" title="ဝယ်သူ App တွင် အရောင်းဖွင့်/ပိတ်ရန်">${isItemSaleOff ? '🔴 ပိတ်ထား' : '🟢 ရောင်းနေ'}</button>
               </div>
             `;
           }).join('');
@@ -6968,21 +7013,48 @@
         : shops.map(s => {
             const isReq = s.approvalStatus === 'Pending';
             const isApp = s.approvalStatus === 'Approved';
+            const isClosed = s.storeStatus === 'Closed';
+            const stReq = (s.statusRequest || '').trim();
+            const hasStReq = stReq === 'CloseRequested' || stReq === 'OpenRequested';
+
             const appBadge = isReq
               ? `<span class="bg-red-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold animate-pulse">🔔 Request (အတည်ပြုရန်)</span>`
               : (isApp ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-extrabold">✅ Approved</span>` : `<span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-[10px] font-bold">⏳ မတင်ရသေး</span>`);
+
+            const storeBadge = isClosed
+              ? `<span class="bg-red-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold">🔴 ဆိုင်ပိတ်ထား</span>`
+              : `<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold">🟢 ဆိုင်ဖွင့်</span>`;
+
+            const statusReqBanner = hasStReq
+              ? `<div class="mt-2 bg-red-50 border-2 border-red-300 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                   <div class="min-w-0 flex-1">
+                     <p class="font-extrabold text-red-800 text-[11px]">${stReq === 'CloseRequested' ? '🔔 ဆိုင်ပိတ်ခွင့် Request တင်ထားသည်' : '🔔 ဆိုင်ပြန်ဖွင့်ခွင့် Request တင်ထားသည်'}</p>
+                     <p class="text-[11px] font-bold text-gray-800 mt-0.5">📝 အကြောင်းပြချက်: ${escapeHtml(s.statusReason || '-')}</p>
+                     ${s.statusUpdatedAt ? `<p class="text-[10px] text-gray-500">⏰ ${escapeHtml(s.statusUpdatedAt)}</p>` : ''}
+                   </div>
+                   <div class="flex gap-1.5 shrink-0">
+                     <button type="button" onclick="adminApproveShopStatusReq('${escapeHtml(s.id)}', '${escapeHtml(stReq)}', this)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3 py-1.5 rounded-lg text-[11px] shadow-sm animate-pulse">✅ Approve</button>
+                     <button type="button" onclick="adminRejectShopStatusReq('${escapeHtml(s.id)}', this)" class="bg-white border border-red-300 text-red-700 font-extrabold px-2.5 py-1.5 rounded-lg text-[11px]">❌ ပယ်ချ</button>
+                   </div>
+                 </div>`
+              : (isClosed && s.statusReason ? `<p class="text-[11px] font-bold text-red-700 mt-0.5">📝 ပိတ်ထားသည့်အကြောင်းရင်း: ${escapeHtml(s.statusReason)}</p>` : '');
+
             return `
-              <div class="py-2.5 flex flex-wrap justify-between items-center gap-2 ${isReq ? 'bg-amber-50/80 px-2.5 rounded-xl border border-amber-300 my-1' : ''}">
-                <div>
-                  <p class="font-extrabold text-gray-900">${escapeHtml(s.id)} — ${escapeHtml(s.name)} ${appBadge}</p>
-                  ${s.businessName ? `<p class="text-[11px] font-bold text-amber-900">🏢 လုပ်ငန်းအမည်: ${escapeHtml(s.businessName)}</p>` : ''}
-                  <p class="text-[11px] text-gray-500">🔑 PIN: ${escapeHtml(s.pin)} | ${s.commissionRate}% | 📞 ${escapeHtml(s.phone || '-')} | 💳 ${escapeHtml(s.paymentAccount || '-')}</p>
+              <div class="py-2.5 ${isReq || hasStReq ? 'bg-amber-50/80 px-2.5 rounded-xl border border-amber-300 my-1' : (isClosed ? 'bg-red-50/40 px-2.5 rounded-xl border border-red-200 my-1' : '')}">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                  <div>
+                    <p class="font-extrabold text-gray-900 flex flex-wrap items-center gap-1">${escapeHtml(s.id)} — ${escapeHtml(s.name)} ${storeBadge} ${appBadge}</p>
+                    ${s.businessName ? `<p class="text-[11px] font-bold text-amber-900">🏢 လုပ်ငန်းအမည်: ${escapeHtml(s.businessName)}</p>` : ''}
+                    <p class="text-[11px] text-gray-500">🔑 PIN: ${escapeHtml(s.pin)} | ${s.commissionRate}% | 📞 ${escapeHtml(s.phone || '-')} | 💳 ${escapeHtml(s.paymentAccount || '-')}</p>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${isReq ? `<button type="button" onclick="adminApproveShopRequest('${escapeHtml(s.id)}', this)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3 py-1.5 rounded-lg text-xs shadow-sm animate-pulse">✅ Approve ပေးမည်</button>` : ''}
+                    <button type="button" onclick="adminDirectToggleShopStatus('${escapeHtml(s.id)}', '${isClosed ? 'Open' : 'Closed'}', this)" class="${isClosed ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-red-100 hover:bg-red-200 text-red-800 border border-red-300'} font-extrabold px-2.5 py-1 rounded-lg text-[11px]">${isClosed ? '🟢 ဆိုင်ပြန်ဖွင့်' : '🔴 ဆိုင်ပိတ်မည်'}</button>
+                    <button type="button" onclick="editShopAdmin('${escapeHtml(s.id)}')" class="bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-lg">✏️ ပြင်</button>
+                    <button type="button" onclick="deleteShopAdmin('${escapeHtml(s.id)}')" class="bg-red-100 text-red-700 font-bold px-2.5 py-1 rounded-lg">🗑️</button>
+                  </div>
                 </div>
-                <div class="flex flex-wrap gap-1.5">
-                  ${isReq ? `<button type="button" onclick="adminApproveShopRequest('${escapeHtml(s.id)}', this)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3 py-1.5 rounded-lg text-xs shadow-sm animate-pulse">✅ Approve ပေးမည်</button>` : ''}
-                  <button type="button" onclick="editShopAdmin('${escapeHtml(s.id)}')" class="bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-lg">✏️ ပြင်</button>
-                  <button type="button" onclick="deleteShopAdmin('${escapeHtml(s.id)}')" class="bg-red-100 text-red-700 font-bold px-2.5 py-1 rounded-lg">🗑️</button>
-                </div>
+                ${statusReqBanner}
               </div>
             `;
           }).join('');
@@ -7131,21 +7203,26 @@
               return (p.prices[i] <= 0 && p.stocks[i] <= 0) ? '' : `<div class="flex items-center justify-between bg-gray-50 border rounded-xl px-2.5 py-1 text-xs"><span class="font-bold">${escapeHtml(sz)}</span><span class="font-extrabold ${(p.stocks[i] || 0) <= 5 ? 'text-red-600' : 'text-emerald-700'}">${p.stocks[i] || 0} ခု</span></div>`;
             }).join('');
 
+        const isSaleOff = isProductDisabledByAdmin(p.name, p.shopId);
+        const isShopOff = isShopTemporarilyClosed(p.shopId);
         return `
-          <div class="bg-white rounded-2xl border ${isTotalLow ? 'border-red-300' : 'border-gray-200'} p-3 shadow-sm space-y-2">
-            <div class="flex items-center justify-between gap-2">
+          <div class="bg-white rounded-2xl border ${isSaleOff || isShopOff ? 'border-red-400 bg-red-50/30' : (isTotalLow ? 'border-red-300' : 'border-gray-200')} p-3 shadow-sm space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0 flex-1">
-                <img src="${escapeHtml(imgUrl)}" class="w-11 h-11 rounded-xl object-cover border shrink-0">
+                <img src="${escapeHtml(imgUrl)}" class="w-11 h-11 rounded-xl object-cover border shrink-0 ${isSaleOff || isShopOff ? 'opacity-50 grayscale' : ''}">
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-1">
                     <span class="${isPartner ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-800'} text-[10px] font-extrabold px-1.5 py-0.5 rounded">${isPartner ? '🏪 ' + escapeHtml(p.shopId) : '🏠 OWN'}</span>
                     <span class="text-[10px] text-gray-500 font-bold">${escapeHtml(p.category)}</span>
+                    ${isShopOff ? `<span class="bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">🏪 ဆိုင်ပိတ်ထား</span>` : ''}
+                    ${isSaleOff ? `<span class="bg-gray-800 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">🔴 အရောင်းပိတ်ထား</span>` : ''}
                     ${promoBadgeHtml}
                   </div>
                   <p class="font-extrabold text-xs text-gray-900 truncate mt-0.5">${escapeHtml(p.name)}</p>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button type="button" onclick="adminToggleProductSaleById(${p.id}, this)" class="${isSaleOff ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl shadow-sm">${isSaleOff ? '🔴 ပိတ်ထား (ဖွင့်ရန်)' : '🟢 ရောင်းနေ (ပိတ်ရန်)'}</button>
                 <button type="button" onclick="openQuickPromoModal(${p.id})" class="${prInfo.isPromo ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'} font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl">${prInfo.isPromo ? '🏷️ Promo ပြင်' : '🏷️ Promo ချ'}</button>
                 <button type="button" onclick="openGoogleSheetForStock('${escapeHtml(p.category)}')" class="bg-emerald-50 text-emerald-800 border border-emerald-300 font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl">📗 Sheet</button>
               </div>
@@ -8473,8 +8550,16 @@
         renderSubFilterBar();
         renderHomeBannerSlider();
         loadSavedCart();
+        try {
+          const visCache = JSON.parse(localStorage.getItem('mt_visibility_cache_v1') || 'null');
+          if (visCache && typeof visCache === 'object') {
+            centralSettings.disabledProducts = visCache.disabledProducts || {};
+            centralSettings.closedShops = visCache.closedShops || {};
+          }
+        } catch (e) {}
         loadProductsFromCacheInstant();
         loadProducts(false);
+        loadCentralSettingsFromCloud(false);
         refreshCustomerOrders(false);
 
         if (!sessionStorage.getItem('mt_visit_logged')) {
@@ -9019,6 +9104,149 @@
         alert(`✅ ${summaryLabel} ထံ Notification ရောက်ရှိပြီးပါပြီ! (ဖုန်း ${result.totalSentPhones} လုံး)`);
       } else {
         alert('⚠️ Noti မရောက်ပါ! (ရွေးချယ်ထားသူများ Notification မဖွင့်ထားခြင်း ဖြစ်နိုင်ပါသည်)');
+      }
+    }
+
+    // ==================== STEP 2: PRODUCT SALE ON/OFF & SHOP OPEN/CLOSE ====================
+    async function adminToggleProductSaleCore(prodName, shopId, btnEl) {
+      if (!prodName) return;
+      const key = getProductSaleKey(prodName, shopId);
+      const curOff = isProductDisabledByAdmin(prodName, shopId);
+      const nextOff = !curOff;
+
+      if (!centralSettings.disabledProducts || typeof centralSettings.disabledProducts !== 'object') {
+        centralSettings.disabledProducts = {};
+      }
+      if (nextOff) centralSettings.disabledProducts[key] = true;
+      else delete centralSettings.disabledProducts[key];
+      lastVisibilityLocalEditTs = Date.now();
+
+      try {
+        localStorage.setItem('mt_visibility_cache_v1', JSON.stringify({
+          disabledProducts: centralSettings.disabledProducts,
+          closedShops: centralSettings.closedShops || {}
+        }));
+      } catch (e) {}
+
+      if (btnEl) { btnEl.disabled = true; btnEl.innerText = '⏳...'; }
+      renderAdminStockPanel();
+      if (adminDataCache) renderAdminOrdersAndRiders();
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminToggleProductSale',
+            productKey: key,
+            disabled: nextOff
+          })
+        });
+        showBannerNoti(
+          nextOff ? '🔴 အရောင်းပိတ်ပြီးပါပြီ' : '🟢 အရောင်းပြန်ဖွင့်ပြီးပါပြီ',
+          nextOff ? `${prodName} ကို ဝယ်သူ App တွင် ခေတ္တဖယ်ရှားထားပြီးပါပြီ။` : `${prodName} ကို ဝယ်သူ App တွင် ပြန်လည်ပြသပြီးပါပြီ။`
+        );
+      } catch (e) {
+        alert('⚠️ အင်တာနက်ချိတ်ဆက်မှု စစ်ဆေးပေးပါ။');
+      }
+    }
+
+    function adminToggleProductSaleById(prodId, btnEl) {
+      const p = allProducts.find(x => x.id === prodId);
+      if (!p) return;
+      adminToggleProductSaleCore(p.name, p.shopId, btnEl);
+    }
+
+    function adminToggleProductSaleByPreviewKey(previewKey, btnEl) {
+      const it = window.__adminPreviewMap && window.__adminPreviewMap[previewKey];
+      if (!it) return;
+      adminToggleProductSaleCore(it.name, it.shopId, btnEl);
+    }
+
+    async function adminDirectToggleShopStatus(shopId, nextStatus, btnEl) {
+      const isClosing = nextStatus === 'Closed';
+      let reason = '';
+      if (isClosing) {
+        reason = prompt(`ဆိုင် (${shopId}) ကို ခေတ္တပိတ်မည်လား?\n\nအကြောင်းပြချက် (ဥပမာ - ဆိုင်အပြောင်းအရွှေ့၊ ခရီးသွား) ထည့်ရေးနိုင်သည်:`, '');
+        if (reason === null) return;
+      } else {
+        if (!confirm(`ဆိုင် (${shopId}) ကို ပြန်ဖွင့်ပြီး ဝယ်သူ App တွင် ပစ္စည်းများ ပြန်လည်ပြသမည်လား?`)) return;
+      }
+
+      if (btnEl) { btnEl.disabled = true; btnEl.innerText = '⏳...'; }
+      if (!centralSettings.closedShops || typeof centralSettings.closedShops !== 'object') centralSettings.closedShops = {};
+      if (isClosing) centralSettings.closedShops[normalizeShopId(shopId)] = true;
+      else delete centralSettings.closedShops[normalizeShopId(shopId)];
+      lastVisibilityLocalEditTs = Date.now();
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminSetShopStoreStatus',
+            shopId: shopId,
+            storeStatus: nextStatus,
+            reason: (reason || '').trim()
+          })
+        });
+        showBannerNoti(
+          isClosing ? `🔴 ဆိုင် (${shopId}) ခေတ္တပိတ်ပြီး` : `🟢 ဆိုင် (${shopId}) ပြန်ဖွင့်ပြီး`,
+          isClosing ? 'ဝယ်သူ App တွင် ဤဆိုင်၏ ပစ္စည်းများကို ခေတ္တဖယ်ရှားပြီးပါပြီ။' : 'ဝယ်သူ App တွင် ဤဆိုင်၏ ပစ္စည်းများ ပြန်လည်ပြသပြီးပါပြီ။'
+        );
+        setTimeout(() => loadAdminDashboard(false), 900);
+      } catch (e) {
+        alert('⚠️ အင်တာနက်ချိတ်ဆက်မှု စစ်ဆေးပေးပါ။');
+      }
+    }
+
+    async function adminApproveShopStatusReq(shopId, reqCode, btnEl) {
+      const isClosing = reqCode !== 'OpenRequested';
+      const msg = isClosing
+        ? `ဆိုင် (${shopId}) ၏ ဆိုင်ပိတ်ခွင့် Request ကို Approve ပေးမည်လား?\n(ဝယ်သူ App တွင် ဤဆိုင်၏ ပစ္စည်းများ ခဏဖယ်ရှားပေးပါမည်)`
+        : `ဆိုင် (${shopId}) ၏ ဆိုင်ပြန်ဖွင့်ခွင့် Request ကို Approve ပေးမည်လား?\n(ဝယ်သူ App တွင် ဤဆိုင်၏ ပစ္စည်းများ ပြန်ပေါ်လာပါမည်)`;
+      if (!confirm(msg)) return;
+
+      if (btnEl) { btnEl.disabled = true; btnEl.innerText = '⏳...'; }
+      if (!centralSettings.closedShops || typeof centralSettings.closedShops !== 'object') centralSettings.closedShops = {};
+      if (isClosing) centralSettings.closedShops[normalizeShopId(shopId)] = true;
+      else delete centralSettings.closedShops[normalizeShopId(shopId)];
+      lastVisibilityLocalEditTs = Date.now();
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminApproveShopStatusRequest',
+            shopId: shopId
+          })
+        });
+        showBannerNoti(
+          isClosing ? `✅ ဆိုင်ပိတ်ခွင့် Approve ပြီး (${shopId})` : `✅ ဆိုင်ပြန်ဖွင့်ခွင့် Approve ပြီး (${shopId})`,
+          'ဆိုင် App ထံ Noti ပို့ပြီး ဝယ်သူ App တွင် အပ်ဒိတ်လုပ်ပြီးပါပြီ။'
+        );
+        setTimeout(() => loadAdminDashboard(false), 900);
+      } catch (e) {
+        alert('⚠️ အင်တာနက်ချိတ်ဆက်မှု စစ်ဆေးပေးပါ။');
+      }
+    }
+
+    async function adminRejectShopStatusReq(shopId, btnEl) {
+      if (!confirm(`ဆိုင် (${shopId}) ၏ ဖွင့်/ပိတ် Request ကို ပယ်ချမည်လား?`)) return;
+      if (btnEl) { btnEl.disabled = true; btnEl.innerText = '⏳...'; }
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminRejectShopStatusRequest',
+            shopId: shopId
+          })
+        });
+        setTimeout(() => loadAdminDashboard(false), 900);
+      } catch (e) {
+        alert('⚠️ အင်တာနက်ချိတ်ဆက်မှု စစ်ဆေးပေးပါ။');
       }
     }
 
