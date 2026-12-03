@@ -6776,8 +6776,19 @@
             return `<div class="text-[11px] text-purple-950 font-bold">🏪 <span class="font-extrabold">${escapeHtml(sid)} — ${escapeHtml(sName)}</span>${sPhone} • 📍 ${escapeHtml(sAddr)}</div>`;
           }).join('');
 
+          const isClaimedNearby = !!(o.shopMeta && o.shopMeta.claimedNearby);
+          const nearbyRiderLabel = (o.shopMeta && o.shopMeta.claimedNearbyBy) || o.pickupRiderName || o.pickupRiderId || '';
+          const nearbyDistLabel = (o.shopMeta && o.shopMeta.claimedNearbyDistKm) ? ` • ${escapeHtml(o.shopMeta.claimedNearbyDistKm)} km` : '';
+          const nearbyPickupBadgeHtml = isClaimedNearby
+            ? `<div class="bg-emerald-600 text-white rounded-md px-2 py-1 text-[10px] font-extrabold flex flex-wrap items-center justify-between gap-1">
+                 <span>📍 ${adminPickupConfirmed ? 'လမ်းကြုံ Pickup ကောက်ယူပြီး' : 'လမ်းကြုံ Pickup ဝင်ကောက်နေသည်'} (${escapeHtml(nearbyRiderLabel)}${nearbyDistLabel})</span>
+                 ${o.shopMeta && o.shopMeta.claimedNearbyAt ? `<span class="text-emerald-100 text-[9px]">⏰ ${escapeHtml(o.shopMeta.claimedNearbyAt)}</span>` : ''}
+               </div>`
+            : '';
+
           const pickupCompactHtml = hasPartner ? `
             <div class="bg-purple-50/80 border border-purple-200 rounded-lg px-2 py-1.5 space-y-1">
+              ${nearbyPickupBadgeHtml}
               ${pickupShopInfoHtml}
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-[10px] font-extrabold text-purple-900">📦 Pickup:</span>
