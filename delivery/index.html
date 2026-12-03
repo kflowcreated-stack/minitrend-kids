@@ -154,6 +154,7 @@
           <button type="button" id="btn-rider-duty" onclick="toggleRiderDuty()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm">🟢 အလုပ်ဆင်းနေသည်</button>
           <button type="button" id="btn-del-install" onclick="triggerInstall()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm">📲 App ဒေါင်းမည်</button>
           <button type="button" onclick="connectRiderFirebase()" id="btn-rider-fcm" class="bg-amber-400 hover:bg-amber-300 text-gray-900 text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm">🔔 Noti ချိတ်မည်</button>
+          <button type="button" onclick="requestRiderGpsManually()" id="btn-rider-gps" class="bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold px-3 py-2 rounded-xl">📍 GPS ဖွင့်မည်</button>
           <button type="button" onclick="loadDeliveryDashboard(false)" id="btn-rider-refresh" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-2 rounded-xl">🔄 ပြန်စစ်</button>
           <button type="button" onclick="logoutRider()" class="bg-red-500/90 hover:bg-red-600 text-white text-xs font-bold px-3 py-2 rounded-xl">🔒 ထွက်</button>
         </div>
@@ -685,7 +686,13 @@
       const saved = getSavedRiderSession();
       if (!saved || !saved.id || !saved.pin) return;
       const btn = document.getElementById('btn-rider-refresh');
-      if (btn && !silent) btn.innerText = "⏳...";
+      if (btn && !silent) {
+        btn.innerText = "⏳...";
+        if (typeof syncRiderGpsToServer === 'function') {
+          if (riderCurrentGps) syncRiderGpsToServer(true);
+          else if (typeof ensureRiderGpsWatch === 'function') ensureRiderGpsWatch(true);
+        }
+      }
 
       try {
         const res = await fetch(`${APPS_SCRIPT_URL}?action=getDeliveryData&riderId=${encodeURIComponent(saved.id)}&pin=${encodeURIComponent(saved.pin)}&t=${Date.now()}`, { cache: "no-store" });
@@ -1342,6 +1349,21 @@
       }).catch(() => {});
     }
 
+    function updateRiderGpsHeaderBtn() {
+      const btn = document.getElementById('btn-rider-gps');
+      if (!btn) return;
+      if (riderCurrentGps) {
+        btn.className = 'bg-emerald-500/90 hover:bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm';
+        btn.innerText = '📍 GPS မိနေ';
+      } else if (riderGpsStatus === 'denied') {
+        btn.className = 'bg-red-500/90 hover:bg-red-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm';
+        btn.innerText = '⚠️ GPS ပိတ်နေ';
+      } else {
+        btn.className = 'bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold px-3 py-2 rounded-xl';
+        btn.innerText = '📍 GPS ဖွင့်မည်';
+      }
+    }
+
     function onRiderGpsSuccess(pos, forceSync) {
       riderCurrentGps = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       riderGpsStatus = 'active';
@@ -1352,17 +1374,54 @@
           ts: Date.now()
         }));
       } catch (e) {}
+      updateRiderGpsHeaderBtn();
       syncRiderGpsToServer(forceSync);
       updateNearbyPickupsUI(true);
+    }
+
+    function requestRiderGpsManually() {
+      const btn = document.getElementById('btn-rider-gps');
+      if (!navigator.geolocation) {
+        alert('⚠️ ဤ Browser သည် GPS မပံ့ပိုးပါ။ Chrome ဖြင့် ဖွင့်ပေးပါ။');
+        return;
+      }
+      if (btn) btn.innerText = '⏳ GPS ရှာနေ...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          onRiderGpsSuccess(pos, true);
+          ensureRiderGpsWatch(true);
+          showRiderBannerNoti('✅ GPS ချိတ်ဆက်ပြီးပါပြီ', `တည်နေရာ (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}) ကို မှတ်တမ်းတင်ပြီးပါပြီ။`);
+        },
+        () => {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              onRiderGpsSuccess(pos, true);
+              ensureRiderGpsWatch(true);
+              showRiderBannerNoti('✅ GPS ချိတ်ဆက်ပြီးပါပြီ', `တည်နေရာ (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}) ကို မှတ်တမ်းတင်ပြီးပါပြီ။`);
+            },
+            (err) => {
+              riderGpsStatus = riderCurrentGps ? 'active' : 'denied';
+              updateRiderGpsHeaderBtn();
+              alert('⚠️ GPS မရသေးပါ!\n\n၁။ ဖုန်း Location (GPS) ဖွင့်ထားကြောင်း စစ်ပါ။\n၂။ Chrome Settings → Site settings → Location တွင် Allow ပြန်ဖွင့်ပေးပါ။\n(Error: ' + (err && err.message ? err.message : 'Location blocked') + ')');
+            },
+            { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 }
+          );
+        },
+        { enableHighAccuracy: true, maximumAge: 15000, timeout: 7000 }
+      );
     }
 
     function ensureRiderGpsWatch(forcePrompt = false) {
       if (!navigator.geolocation) {
         riderGpsStatus = 'denied';
+        updateRiderGpsHeaderBtn();
         updateNearbyPickupsUI(false);
         return;
       }
-      if (riderGpsWatchId !== null && !forcePrompt) return;
+      if (riderGpsWatchId !== null && !forcePrompt) {
+        updateRiderGpsHeaderBtn();
+        return;
+      }
       if (riderGpsWatchId !== null) {
         try { navigator.geolocation.clearWatch(riderGpsWatchId); } catch (e) {}
         riderGpsWatchId = null;
@@ -1373,6 +1432,7 @@
           (pos) => onRiderGpsSuccess(pos, forcePrompt),
           () => {
             riderGpsStatus = riderCurrentGps ? 'active' : 'denied';
+            updateRiderGpsHeaderBtn();
             updateNearbyPickupsUI(false);
           },
           { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 }
@@ -1396,6 +1456,7 @@
             },
             () => {
               riderGpsStatus = riderCurrentGps ? 'active' : 'denied';
+              updateRiderGpsHeaderBtn();
               updateNearbyPickupsUI(false);
             },
             { enableHighAccuracy: false, maximumAge: 120000, timeout: 10000 }
