@@ -1205,8 +1205,19 @@
 
     // ==================== NEARBY PICKUP GPS RADAR & INSTANT CLAIM ====================
     const RIDER_NEARBY_RADIUS_KM = 3.0;
+    const RIDER_GPS_CACHE_KEY = 'mt_rider_last_gps_v1';
     const RIDER_YANGON_TOWNSHIPS = [
-      { name: 'မင်္ဂလာတောင်ညွန့်', lat: 16.788, lng: 96.174, keys: ['မင်္ဂလာတောင်ညွန့်', 'မဂ်လာတောင်ညွန့်', 'mingalar taung nyunt'] },
+      { name: 'ဆယ်မိုင်ကုန်း', lat: 16.906, lng: 96.132, keys: ['ဆယ်မိုင်ကုန်း', '၁၀ မိုင်', '10 mile', '10mile', 'စော်ဘွားကြီးကုန်း'] },
+      { name: '၉ မိုင်', lat: 16.890, lng: 96.136, keys: ['၉ မိုင်', 'ကိုးမိုင်', '9 mile', '9mile'] },
+      { name: '၈ မိုင်', lat: 16.874, lng: 96.136, keys: ['၈ မိုင်', 'ရှစ်မိုင်', '8 mile', '8mile'] },
+      { name: '၇ မိုင်', lat: 16.860, lng: 96.140, keys: ['၇ မိုင်', 'ခုနစ်မိုင်', '7 mile', '7mile'] },
+      { name: '၆ မိုင်', lat: 16.844, lng: 96.143, keys: ['၆ မိုင်', 'ခြောက်မိုင်', '6 mile', '6mile', 'ကမ္ဘာအေး'] },
+      { name: 'လှည်းတန်း', lat: 16.826, lng: 96.130, keys: ['လှည်းတန်း', 'hledan'] },
+      { name: 'မြေနီကုန်း', lat: 16.803, lng: 96.137, keys: ['မြေနီကုန်း', 'myaynigone'] },
+      { name: 'သမိုင်း', lat: 16.871, lng: 96.115, keys: ['သမိုင်း', 'thamaing', 'ဘုရင့်နောင်'] },
+      { name: 'ပါရမီ', lat: 16.854, lng: 96.153, keys: ['ပါရမီ', 'parami', 'ဝေဇယန္တာ'] },
+      { name: 'အောင်မင်္ဂလာ', lat: 16.953, lng: 96.155, keys: ['အောင်မင်္ဂလာ', 'aung mingalar'] },
+      { name: 'မင်္ဂလာတောင်ညွန့်', lat: 16.788, lng: 96.174, keys: ['မင်္ဂလာတောင်ညွန့်', 'မဂ်လာတောင်ညွန့်', 'မင်္ဂလာဈေး', 'mingalar taung nyunt', 'mingalar market'] },
       { name: 'မင်္ဂလာဒုံ', lat: 16.955, lng: 96.135, keys: ['မင်္ဂလာဒုံ', 'မဂ်လာဒုံ', 'mingaladon'] },
       { name: 'လှိုင်သာယာ', lat: 16.866, lng: 96.068, keys: ['လှိုင်သာယာ', 'hlaingthaya', 'hlaingtharyar'] },
       { name: 'မြောက်ဒဂုံ', lat: 16.885, lng: 96.188, keys: ['မြောက်ဒဂုံ', 'ဒဂုံမြောက်', 'north dagon'] },
@@ -1224,7 +1235,7 @@
       { name: 'စမ်းချောင်း', lat: 16.805, lng: 96.134, keys: ['စမ်းချောင်း', 'sanchaung'] },
       { name: 'ကြည့်မြင်တိုင်', lat: 16.804, lng: 96.121, keys: ['ကြည့်မြင်တိုင်', 'ကြည်မြင်တိုင်', 'kyeemyindaing'] },
       { name: 'အလုံ', lat: 16.787, lng: 96.126, keys: ['အလုံ', 'ahlone'] },
-      { name: 'ဗဟန်း', lat: 16.814, lng: 96.156, keys: ['ဗဟန်း', 'bahan'] },
+      { name: 'ဗဟန်း', lat: 16.814, lng: 96.156, keys: ['ဗဟန်း', 'ရွှေဂုံတိုင်', 'bahan'] },
       { name: 'ရန်ကင်း', lat: 16.835, lng: 96.166, keys: ['ရန်ကင်း', 'yankin'] },
       { name: 'တာမွေ', lat: 16.812, lng: 96.176, keys: ['တာမွေ', 'tamwe'] },
       { name: 'သာကေတ', lat: 16.794, lng: 96.208, keys: ['သာကေတ', 'thaketa'] },
@@ -1235,7 +1246,6 @@
       { name: 'ပန်းဘဲတန်း', lat: 16.776, lng: 96.155, keys: ['ပန်းဘဲတန်း', 'pabedan'] },
       { name: 'လသာ', lat: 16.777, lng: 96.150, keys: ['လသာ', 'latha'] },
       { name: 'လမ်းမတော်', lat: 16.779, lng: 96.144, keys: ['လမ်းမတော်', 'lanmadaw'] },
-      { name: 'မင်္ဂလာဈေး', lat: 16.788, lng: 96.174, keys: ['မင်္ဂလာဈေး', 'mingalar market'] },
       { name: 'ဒဂုံ', lat: 16.791, lng: 96.146, keys: ['ဒဂုံမြို့နယ်', 'ဒဂုံ', 'dagon'] },
       { name: 'သန်လျင်', lat: 16.764, lng: 96.248, keys: ['သန်လျင်', 'thanlyin'] }
     ];
@@ -1243,8 +1253,21 @@
     let riderCurrentGps = null;
     let riderGpsWatchId = null;
     let riderGpsStatus = 'idle'; // 'idle' | 'active' | 'denied'
+    let riderLastSyncedGps = null;
+    let riderLastSyncedGpsTs = 0;
     window.__alertedNearbyPickups = {};
     window.__dismissedNearbyPickups = {};
+    window.__nearbyPickupImgMap = {};
+
+    (function restoreCachedRiderGps() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(RIDER_GPS_CACHE_KEY) || 'null');
+        if (cached && cached.lat && cached.lng && (Date.now() - Number(cached.ts || 0)) < 2 * 60 * 60 * 1000) {
+          riderCurrentGps = { lat: Number(cached.lat), lng: Number(cached.lng) };
+          riderGpsStatus = 'active';
+        }
+      } catch (e) {}
+    })();
 
     function parseRiderLatLng(raw) {
       if (!raw) return null;
@@ -1290,9 +1313,6 @@
       return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
     }
 
-    let riderLastSyncedGps = null;
-    let riderLastSyncedGpsTs = 0;
-
     function syncRiderGpsToServer(force = false) {
       const saved = getSavedRiderSession();
       if (!saved || !saved.id || !saved.pin || !riderCurrentGps || currentRiderDuty === 'Off') return;
@@ -1322,9 +1342,24 @@
       }).catch(() => {});
     }
 
+    function onRiderGpsSuccess(pos, forceSync) {
+      riderCurrentGps = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      riderGpsStatus = 'active';
+      try {
+        localStorage.setItem(RIDER_GPS_CACHE_KEY, JSON.stringify({
+          lat: riderCurrentGps.lat,
+          lng: riderCurrentGps.lng,
+          ts: Date.now()
+        }));
+      } catch (e) {}
+      syncRiderGpsToServer(forceSync);
+      updateNearbyPickupsUI(true);
+    }
+
     function ensureRiderGpsWatch(forcePrompt = false) {
       if (!navigator.geolocation) {
         riderGpsStatus = 'denied';
+        updateNearbyPickupsUI(false);
         return;
       }
       if (riderGpsWatchId !== null && !forcePrompt) return;
@@ -1332,24 +1367,54 @@
         try { navigator.geolocation.clearWatch(riderGpsWatchId); } catch (e) {}
         riderGpsWatchId = null;
       }
-      riderGpsWatchId = navigator.geolocation.watchPosition(
+
+      const startLowAccuracyFallback = () => {
+        riderGpsWatchId = navigator.geolocation.watchPosition(
+          (pos) => onRiderGpsSuccess(pos, forcePrompt),
+          () => {
+            riderGpsStatus = riderCurrentGps ? 'active' : 'denied';
+            updateNearbyPickupsUI(false);
+          },
+          { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 }
+        );
+      };
+
+      navigator.geolocation.getCurrentPosition(
         (pos) => {
-          riderCurrentGps = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          riderGpsStatus = 'active';
-          syncRiderGpsToServer(forcePrompt);
-          updateNearbyPickupsUI(true);
+          onRiderGpsSuccess(pos, true);
+          riderGpsWatchId = navigator.geolocation.watchPosition(
+            (p) => onRiderGpsSuccess(p, false),
+            () => startLowAccuracyFallback(),
+            { enableHighAccuracy: true, maximumAge: 25000, timeout: 12000 }
+          );
         },
         () => {
-          riderGpsStatus = 'denied';
-          updateNearbyPickupsUI(false);
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              onRiderGpsSuccess(pos, true);
+              startLowAccuracyFallback();
+            },
+            () => {
+              riderGpsStatus = riderCurrentGps ? 'active' : 'denied';
+              updateNearbyPickupsUI(false);
+            },
+            { enableHighAccuracy: false, maximumAge: 120000, timeout: 10000 }
+          );
         },
-        { enableHighAccuracy: true, maximumAge: 25000, timeout: 12000 }
+        { enableHighAccuracy: true, maximumAge: 30000, timeout: 7000 }
       );
     }
 
     function dismissNearbyPickupOrder(orderId) {
       window.__dismissedNearbyPickups[orderId] = true;
       updateNearbyPickupsUI(false);
+    }
+
+    function openNearbyImageLightbox(imgKey) {
+      const info = window.__nearbyPickupImgMap[imgKey];
+      if (!info) return;
+      window.__pickupImgMap[imgKey] = info;
+      openImageLightbox(imgKey);
     }
 
     function updateNearbyPickupsUI(allowSoundAlert = false) {
@@ -1369,95 +1434,140 @@
         ensureRiderGpsWatch(false);
       }
 
-      if (!riderCurrentGps) {
-        box.classList.remove('hidden');
-        box.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="min-w-0 flex-1">
-              <p class="font-extrabold text-emerald-800">📍 အနီးအနား ဆိုင် Pickup ရှာရန် (${avail.length} အော်ဒါ အသင့်ရှိ)</p>
-              <p class="text-[11px] text-gray-600 font-bold">သင်ရောက်နေသော နေရာနှင့် ၃ km အတွင်း ဆိုင်များကို အလိုအလျောက် အချက်ပြပေးပါမည်။</p>
-            </div>
-            <button type="button" onclick="ensureRiderGpsWatch(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3 py-2 rounded-xl text-xs shadow-sm shrink-0">📍 GPS ဖွင့်မည်</button>
-          </div>
-        `;
-        return;
-      }
-
-      const nearbyMatches = [];
+      const displayList = [];
       avail.forEach(ord => {
         if (window.__dismissedNearbyPickups[ord.orderId]) return;
-        const shops = Array.isArray(ord.pickupShops) ? ord.pickupShops : [];
-        let closestShop = null;
+        const shops = Array.isArray(ord.pickupShops) && ord.pickupShops.length > 0
+          ? ord.pickupShops
+          : [{ shopId: 'SHOP', name: 'ချိတ်ဆက်ဆိုင်', phone: '', address: '', mapLocation: '' }];
+
+        let closestShop = shops[0];
         let minDist = Infinity;
         let isExactCoord = false;
 
-        shops.forEach(sh => {
-          const coords = resolveShopCoordsForRider(sh);
-          if (!coords) return;
-          const d = calcRiderDistanceKm(riderCurrentGps, coords);
-          if (d < minDist) {
-            minDist = d;
-            closestShop = sh;
-            isExactCoord = coords.isExact;
-          }
-        });
-
-        if (closestShop && minDist <= RIDER_NEARBY_RADIUS_KM) {
-          nearbyMatches.push({ ord, shop: closestShop, distKm: minDist, isExactCoord });
+        if (riderCurrentGps) {
+          shops.forEach(sh => {
+            const coords = resolveShopCoordsForRider(sh);
+            if (!coords) return;
+            const d = calcRiderDistanceKm(riderCurrentGps, coords);
+            if (d < minDist) {
+              minDist = d;
+              closestShop = sh;
+              isExactCoord = coords.isExact;
+            }
+          });
         }
+
+        const isNearby = (minDist <= RIDER_NEARBY_RADIUS_KM);
+        displayList.push({ ord, shop: closestShop, allShops: shops, distKm: minDist, isExactCoord, isNearby });
       });
 
-      nearbyMatches.sort((a, b) => a.distKm - b.distKm);
-
-      if (nearbyMatches.length === 0) {
+      if (displayList.length === 0) {
         box.classList.add('hidden');
         box.innerHTML = '';
         return;
       }
 
+      displayList.sort((a, b) => a.distKm - b.distKm);
+
       if (allowSoundAlert) {
-        const freshOne = nearbyMatches.find(m => !window.__alertedNearbyPickups[m.ord.orderId]);
-        if (freshOne) {
-          nearbyMatches.forEach(m => { window.__alertedNearbyPickups[m.ord.orderId] = true; });
+        const freshAlertTarget = displayList.find(m => !window.__alertedNearbyPickups[m.ord.orderId] && (m.isNearby || !riderCurrentGps || m.distKm === Infinity));
+        if (freshAlertTarget) {
+          displayList.forEach(m => { window.__alertedNearbyPickups[m.ord.orderId] = true; });
+          const distMsg = freshAlertTarget.distKm < Infinity ? ` (${freshAlertTarget.distKm.toFixed(1)} km)` : '';
           showRiderBannerNoti(
-            `📍 အနီးအနား Pickup အော်ဒါ (${freshOne.distKm.toFixed(1)} km)`,
-            `${freshOne.shop.name} တွင် အော်ဒါ ${freshOne.ord.orderId} ထုပ်ပိုးပြီးအသင့်ရှိနေပါသည် — တစ်ခါတည်း ဝင်ကောက်နိုင်ပါသည်။`
+            `📍 Pickup အသင့်ရှိသည်${distMsg} — ${freshAlertTarget.ord.orderId}`,
+            `${freshAlertTarget.shop.name} တွင် ပစ္စည်းထုပ်ပိုးပြီးအသင့်ရှိနေပါသည် — တစ်ခါတည်း ဝင်ကောက်နိုင်ပါသည်။`
           );
         }
       } else {
-        nearbyMatches.forEach(m => { window.__alertedNearbyPickups[m.ord.orderId] = true; });
+        displayList.forEach(m => { window.__alertedNearbyPickups[m.ord.orderId] = true; });
       }
 
+      const nearbyCount = displayList.filter(m => m.isNearby).length;
+      const gpsBarHtml = riderCurrentGps
+        ? `<div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-100 pb-2">
+             <div>
+               <h3 class="font-extrabold text-sm text-emerald-800">📍 ထုပ်ပိုးပြီး Pickup အသင့် (${displayList.length} ခု${nearbyCount > 0 ? ' • ၃ km အတွင်း ' + nearbyCount + ' ခု' : ''})</h3>
+               <p class="text-[11px] text-gray-600 font-bold">လမ်းကြုံနေပါက အောက်မှခလုတ်နှိပ်၍ တစ်ခါတည်း ဝင်ကောက်နိုင်ပါသည်</p>
+             </div>
+             <button type="button" onclick="ensureRiderGpsWatch(true)" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0">🔄 GPS စစ်</button>
+           </div>`
+        : `<div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-100 pb-2">
+             <div class="min-w-0 flex-1">
+               <h3 class="font-extrabold text-sm text-emerald-800">📍 ထုပ်ပိုးပြီး Pickup အသင့် (${displayList.length} အော်ဒါ)</h3>
+               <p class="text-[11px] text-amber-700 font-bold">အကွာအဝေး (km) တွက်ရန် GPS ဖွင့်နိုင်သည် — အောက်တွင် ချက်ချင်းဝင်ကောက်နိုင်ပါသည်</p>
+             </div>
+             <button type="button" onclick="ensureRiderGpsWatch(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3 py-1.5 rounded-xl text-xs shadow-sm shrink-0">📍 GPS ဖွင့်မည်</button>
+           </div>`;
+
+      window.__nearbyPickupImgMap = {};
       box.classList.remove('hidden');
       box.innerHTML = `
-        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-100 pb-2">
-          <div>
-            <h3 class="font-extrabold text-sm text-emerald-800">📍 သင်နှင့်အနီးဆုံး Pickup အော်ဒါ (${nearbyMatches.length} ခု)</h3>
-            <p class="text-[11px] text-gray-600 font-bold">လမ်းကြုံနေပါက တစ်ခါတည်း ဝင်ကောက်ယူနိုင်ပါသည် (၃ km အတွင်း)</p>
-          </div>
-          <button type="button" onclick="ensureRiderGpsWatch(true)" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold px-2.5 py-1 rounded-lg">🔄 GPS စစ်</button>
-        </div>
+        ${gpsBarHtml}
         <div class="space-y-2.5">
-          ${nearbyMatches.map(m => {
+          ${displayList.map(m => {
             const o = m.ord;
             const sh = m.shop;
-            const distText = m.distKm.toFixed(1);
+            const hasDist = m.distKm < Infinity;
+            const distText = hasDist ? m.distKm.toFixed(1) : '';
+            const distBadgeHtml = m.isNearby
+              ? `<span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full animate-pulse">📍 ${distText} km${m.isExactCoord ? '' : ' (ခန့်မှန်း)'}</span>`
+              : (hasDist
+                ? `<span class="bg-blue-100 text-blue-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">📍 ${distText} km</span>`
+                : `<span class="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">📦 ထုပ်ပိုးပြီး</span>`);
+
             const mapUrl = buildShopMapUrl(sh.mapLocation, sh.address, sh.name);
-            const itemSummary = (o.items || []).map(it => `${it.name} x${it.qty}`).join(', ');
+            const items = Array.isArray(o.items) ? o.items : [];
+            let itemsTotalAmt = 0;
+
+            const itemsHtml = items.map((it, idx) => {
+              const unitPrice = Number(it.price || 0);
+              const qty = Number(it.qty || 1);
+              const lineAmt = unitPrice * qty;
+              itemsTotalAmt += lineAmt;
+              const imgKey = `npu_${o.orderId}_${idx}`;
+              window.__nearbyPickupImgMap[imgKey] = {
+                orderId: o.orderId, name: it.name, colorName: it.colorName, size: it.size, qty: qty, image: it.image
+              };
+              const thumb = it.image
+                ? `<button type="button" onclick="openNearbyImageLightbox('${imgKey}')" class="w-12 h-12 rounded-lg overflow-hidden border border-emerald-200 shrink-0 bg-gray-100 cursor-zoom-in"><img src="${escapeHtml(it.image)}" class="w-full h-full object-cover object-top"></button>`
+                : `<div class="w-12 h-12 rounded-lg border bg-gray-100 flex items-center justify-center text-[9px] text-gray-400 shrink-0">ပုံမရှိ</div>`;
+              const szPart = it.size && it.size !== 'အသက်မလို' ? ` | 📏 ${escapeHtml(it.size)}` : '';
+              return `
+                <div class="flex items-center gap-2 bg-white border border-emerald-200 rounded-xl p-2">
+                  ${thumb}
+                  <div class="min-w-0 flex-1 text-xs">
+                    <p class="font-extrabold text-gray-900 truncate">${idx + 1}. ${escapeHtml(it.name)}</p>
+                    <p class="text-[10px] font-bold text-gray-600">🎨 ${escapeHtml(it.colorName || '-')}${szPart} | <span class="text-gray-900 font-extrabold">x ${qty} ခု</span></p>
+                    <p class="text-[11px] font-extrabold text-pink-600">💰 ${lineAmt.toLocaleString()} Ks${qty > 1 ? ` (${unitPrice.toLocaleString()} x ${qty})` : ''}</p>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
             return `
-              <div class="bg-emerald-50/70 border-2 border-emerald-300 rounded-xl p-3 space-y-2">
+              <div class="bg-emerald-50/70 border-2 ${m.isNearby ? 'border-emerald-400' : 'border-blue-200 bg-blue-50/40'} rounded-xl p-3 space-y-2">
                 <div class="flex flex-wrap justify-between items-center gap-1.5">
                   <span class="font-extrabold text-xs sm:text-sm text-gray-900">🏪 ${escapeHtml(sh.shopId)} — ${escapeHtml(sh.name)}</span>
-                  <span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full animate-pulse">📍 ${distText} km${m.isExactCoord ? '' : ' (ခန့်မှန်း)'}</span>
+                  ${distBadgeHtml}
                 </div>
-                <p class="text-[11px] font-bold text-gray-700">🧾 <b>${escapeHtml(o.orderId)}</b> • 📍 ${escapeHtml(sh.address || '-')}</p>
-                <p class="text-[11px] font-bold text-purple-800 bg-white border border-emerald-200 rounded-lg px-2 py-1 truncate">📦 ${escapeHtml(itemSummary)}</p>
+                <div class="text-[11px] font-bold text-gray-700 space-y-0.5">
+                  <p>🧾 <b>${escapeHtml(o.orderId)}</b> • ⏰ ${escapeHtml(o.dateTime || '')}</p>
+                  <p>📍 <b>ယူရမည့်ဆိုင်လိပ်စာ:</b> ${escapeHtml(sh.address || '-')}</p>
+                </div>
+                <div class="space-y-1.5">${itemsHtml}</div>
+                <div class="flex justify-between items-center bg-white/80 rounded-lg px-2.5 py-1 border border-emerald-200 text-xs">
+                  <span class="font-bold text-gray-600">💰 ပစ္စည်းတန်ဖိုး စုစုပေါင်း</span>
+                  <span class="font-extrabold text-emerald-700">${itemsTotalAmt.toLocaleString()} ကျပ်</span>
+                </div>
                 <div class="flex flex-wrap gap-1.5 pt-0.5">
-                  <button type="button" onclick="claimNearbyPickupOrder('${escapeHtml(o.orderId)}', '${escapeHtml(sh.name)}', '${distText}', this)" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold py-2 px-3 rounded-xl text-xs shadow-sm transition">
+                  <button type="button" onclick="claimNearbyPickupOrder('${escapeHtml(o.orderId)}', '${escapeHtml(sh.name)}', '${distText}', this)" class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold py-2.5 px-3 rounded-xl text-xs shadow-sm transition">
                     🙋 တစ်ခါတည်း ဝင်ကောက်မည်
                   </button>
-                  <a href="${mapUrl}" target="_blank" class="bg-white border border-emerald-300 text-emerald-800 font-extrabold py-2 px-2.5 rounded-xl text-xs">🗺️ Map</a>
-                  <button type="button" onclick="dismissNearbyPickupOrder('${escapeHtml(o.orderId)}')" class="bg-gray-100 hover:bg-gray-200 text-gray-600 font-extrabold py-2 px-2.5 rounded-xl text-xs" title="ခဏဖျောက်မည်">✕</button>
+                  ${sh.phone ? `<a href="tel:${escapeHtml(sh.phone)}" class="bg-white border border-emerald-300 text-blue-700 font-extrabold py-2.5 px-2.5 rounded-xl text-xs">📞 ဖုန်း</a>` : ''}
+                  <a href="${mapUrl}" target="_blank" class="bg-white border border-emerald-300 text-emerald-800 font-extrabold py-2.5 px-2.5 rounded-xl text-xs">🗺️ Map</a>
+                  <button type="button" onclick="dismissNearbyPickupOrder('${escapeHtml(o.orderId)}')" class="bg-gray-100 hover:bg-gray-200 text-gray-600 font-extrabold py-2.5 px-2.5 rounded-xl text-xs" title="ခဏဖျောက်မည်">✕</button>
                 </div>
               </div>
             `;
@@ -1469,7 +1579,8 @@
     async function claimNearbyPickupOrder(orderId, shopName, distText, btnEl) {
       const saved = getSavedRiderSession();
       if (!saved || !saved.id || !saved.pin) return;
-      if (!confirm(`🏪 ${shopName} (${distText} km အကွာ) မှ အော်ဒါ #${orderId} ကို တစ်ခါတည်း ဝင်ကောက်မည်လား?`)) return;
+      const distLabel = distText ? ` (${distText} km အကွာ)` : '';
+      if (!confirm(`🏪 ${shopName}${distLabel} မှ အော်ဒါ #${orderId} ကို တစ်ခါတည်း ဝင်ကောက်မည်လား?`)) return;
 
       if (btnEl) {
         btnEl.disabled = true;
@@ -1485,7 +1596,7 @@
             orderId: orderId,
             riderId: saved.id,
             pin: saved.pin,
-            distanceKm: distText
+            distanceKm: distText || ''
           })
         });
         const data = await res.json();
@@ -1499,7 +1610,7 @@
           loadDeliveryDashboard(false);
           return;
         }
-        showRiderBannerNoti(`✅ လမ်းကြုံ Pickup လက်ခံပြီး (${orderId})`, `${shopName} သို့ ဝင်ကောက်ရန် Pickup Tab ထဲသို့ ထည့်ပေးပြီးပါပြီ။`);
+        showRiderBannerNoti(`✅ လမ်းကြုံ Pickup လက်ခံပြီး (${orderId})`, `${shopName} သို့ ဝင်ကောက်ရန် Pickup Tab ထဲသို့ ထည့်ပေးပြီး Admin နှင့် ဆိုင်ထံ အကြောင်းကြားပြီးပါပြီ။`);
         switchRiderTab('pickup');
         await loadDeliveryDashboard(false);
       } catch (e) {
