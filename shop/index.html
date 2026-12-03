@@ -173,11 +173,11 @@
         </div>
         <div class="flex flex-wrap gap-1.5">
           <button type="button" id="btn-shop-install" onclick="triggerShopInstall()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm">📲 App ဒေါင်းမည်</button>
+          <button type="button" id="btn-shop-store-status" onclick="openShopStatusModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm">🟢 ဆိုင်ဖွင့်/ပိတ်</button>
           <button type="button" onclick="connectShopFirebase()" id="btn-shop-fcm" class="bg-amber-300 hover:bg-amber-200 text-gray-900 text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm">🔔 Noti ချိတ်မည်</button>
           <button type="button" onclick="loadShopDashboard(false)" id="btn-shop-refresh" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-2 rounded-xl">🔄 ပြန်စစ်</button>
           <button type="button" onclick="logoutShop()" class="bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold px-3 py-2 rounded-xl">🔒 ထွက်</button>
         </div>
-      </div>
 
       <!-- AUTO MUTE QUIET HOURS BANNER -->
       <div id="shop-quiet-banner" class="hidden bg-slate-900 text-amber-200 border-2 border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs font-bold flex items-center gap-2.5 shadow-sm">
@@ -187,6 +187,9 @@
           <p class="text-[11px] text-slate-300">ယခုအချိန်အတွင်း Notification အသံပိတ်ထားမည်ဖြစ်ပြီး ညကဝင်ထားသော အော်ဒါများကို နံနက် ၈:၀၀ နာရီတွင် စုပေါင်းအကြောင်းကြားပေးပါမည်။</p>
         </div>
       </div>
+
+      <!-- SHOP OPEN / CLOSED STATUS BANNER -->
+      <div id="shop-store-status-banner" class="hidden rounded-2xl px-3.5 py-2.5 text-xs font-bold shadow-sm"></div>
 
       <!-- 3 Stat Cards -->
       <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
@@ -552,6 +555,41 @@
       <div class="flex gap-2 pt-1">
         <button type="button" onclick="disableShopPromoAndSave()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold py-2.5 px-3 rounded-xl text-xs">🚫 Promo ပိတ်မည်</button>
         <button type="button" onclick="saveShopPromoModal()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">💾 သိမ်းဆည်းမည်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SHOP OPEN / CLOSE REQUEST MODAL ================= -->
+  <div id="shop-status-modal" onclick="closeShopStatusModal()" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border-2 border-amber-300 space-y-3.5">
+      <div class="flex justify-between items-center border-b pb-2.5">
+        <div>
+          <h3 id="ssm-title" class="text-sm sm:text-base font-extrabold text-gray-900">🏪 ဆိုင်ဖွင့်မည် / ဆိုင်ပိတ်မည်</h3>
+          <p id="ssm-current-badge" class="text-xs font-bold text-emerald-700 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeShopStatusModal()" class="text-gray-400 hover:text-gray-800 text-xl font-bold px-1">✕</button>
+      </div>
+
+      <div id="ssm-pending-note" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-xs font-bold text-amber-900"></div>
+
+      <div class="space-y-1.5">
+        <p class="text-[11px] font-extrabold text-gray-600">⚡ အမြန်ရွေးရန် (သို့မဟုတ် အောက်တွင် ကိုယ်တိုင်ရေးပါ):</p>
+        <div id="ssm-quick-reasons" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-extrabold text-gray-700 mb-1">✍️ အကြောင်းပြချက် ရေးသားပါ (Admin ထံ ချက်ချင်း Noti တက်ပါမည်)</label>
+        <textarea id="ssm-reason-input" rows="3" placeholder="ဥပမာ - ဆိုင်အပြောင်းအရွှေ့ / ပိုင်ရှင်ခရီးသွားနေပါသဖြင့် ခေတ္တပိတ်လိုပါသည်..." class="w-full border-2 border-amber-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500"></textarea>
+        <p id="ssm-reason-err" class="hidden text-[11px] font-extrabold text-red-600 mt-1">⚠️ အကြောင်းပြချက် ရေးထည့်ပေးပါ။</p>
+      </div>
+
+      <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5 text-[11px] font-bold text-blue-900 leading-relaxed">
+        📌 Admin မှ <b>Approve</b> ပေးမှသာ ဝယ်သူ App တွင် ဆိုင်ပစ္စည်းများကို ခေတ္တဖယ်ရှား/ပြန်ဖော်ပေးပါမည်။ ဆိုင်ပိတ်ထားစဉ်လည်း Stock (+/-) နှင့် Noti များ ပုံမှန်အလုပ်လုပ်နေပါမည်။
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeShopStatusModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold py-2.5 rounded-xl text-xs">မလုပ်တော့ပါ</button>
+        <button type="button" id="btn-ssm-submit" onclick="submitShopStoreStatusRequest()" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">📤 Admin ထံ ပို့မည်</button>
       </div>
     </div>
   </div>
@@ -964,6 +1002,11 @@
     window.addEventListener('popstate', function() {
       isHandlingPopState = true;
       try {
+        const ssm = document.getElementById('shop-status-modal');
+        if (ssm && !ssm.classList.contains('hidden')) {
+          ssm.classList.add('hidden');
+          return;
+        }
         const pm = document.getElementById('shop-promo-modal');
         if (pm && !pm.classList.contains('hidden')) {
           pm.classList.add('hidden');
@@ -1779,6 +1822,7 @@
 
       if (data.shop) {
         applyShopApprovalGate(data.shop);
+        updateShopStoreStatusUI(data.shop);
         document.getElementById('shop-header-name').innerText = `${data.shop.name} (${data.shop.id})`;
         if (savedSess && savedSess.id === data.shop.id) {
           savedSess.name = data.shop.name || savedSess.name;
@@ -2192,6 +2236,165 @@
           loadShopDashboard(true);
         }
       }, 20000);
+    }
+
+    // ==================== STEP 2: SHOP OPEN / CLOSE REQUEST LOGIC ====================
+    function updateShopStoreStatusUI(shopObj) {
+      if (!shopObj) return;
+      const btn = document.getElementById('btn-shop-store-status');
+      const banner = document.getElementById('shop-store-status-banner');
+      const isClosed = shopObj.storeStatus === 'Closed';
+      const stReq = (shopObj.statusRequest || '').trim();
+
+      if (btn) {
+        if (stReq === 'CloseRequested') {
+          btn.className = 'bg-amber-400 hover:bg-amber-300 text-gray-900 text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm animate-pulse';
+          btn.innerText = '⏳ ဆိုင်ပိတ်ခွင့် စောင့်ဆဲ';
+        } else if (stReq === 'OpenRequested') {
+          btn.className = 'bg-blue-500 hover:bg-blue-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm animate-pulse';
+          btn.innerText = '⏳ ပြန်ဖွင့်ခွင့် စောင့်ဆဲ';
+        } else if (isClosed) {
+          btn.className = 'bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm ring-2 ring-white/50';
+          btn.innerText = '🔴 ဆိုင်ပိတ်ထား (ဖွင့်ရန်)';
+        } else {
+          btn.className = 'bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm';
+          btn.innerText = '🟢 ဆိုင်ဖွင့်ထား (ပိတ်ရန်)';
+        }
+      }
+
+      if (!banner) return;
+      if (stReq === 'CloseRequested') {
+        banner.className = 'bg-amber-50 border-2 border-amber-400 text-amber-950 rounded-2xl px-3.5 py-2.5 text-xs font-bold shadow-sm space-y-1';
+        banner.innerHTML = `
+          <p class="font-extrabold">⏳ ဆိုင်ပိတ်ခွင့် Request Admin ထံ ပို့ထားပါသည်</p>
+          <p class="text-[11px]">📝 အကြောင်းပြချက်: ${escapeHtml(shopObj.statusReason || '-')} — Admin မှ Approve ပေးမှ ဝယ်သူ App တွင် ပစ္စည်းများ ခဏဖယ်ရှားပေးပါမည်။</p>
+        `;
+        banner.classList.remove('hidden');
+      } else if (stReq === 'OpenRequested') {
+        banner.className = 'bg-blue-50 border-2 border-blue-400 text-blue-950 rounded-2xl px-3.5 py-2.5 text-xs font-bold shadow-sm space-y-1';
+        banner.innerHTML = `
+          <p class="font-extrabold">⏳ ဆိုင်ပြန်ဖွင့်ခွင့် Request Admin ထံ ပို့ထားပါသည်</p>
+          <p class="text-[11px]">📝 အကြောင်းပြချက်: ${escapeHtml(shopObj.statusReason || '-')} — Admin မှ Approve ပေးသည်နှင့် ဝယ်သူ App တွင် ပြန်ပေါ်လာပါမည်။</p>
+        `;
+        banner.classList.remove('hidden');
+      } else if (isClosed) {
+        banner.className = 'bg-red-50 border-2 border-red-400 text-red-900 rounded-2xl px-3.5 py-2.5 text-xs font-bold shadow-sm flex flex-wrap justify-between items-center gap-2';
+        banner.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <p class="font-extrabold">🔴 ယခုဆိုင်ကို ခေတ္တပိတ်ထားပါသည် (ဝယ်သူ App တွင် ပစ္စည်းများ ခဏဖယ်ရှားထားသည်)</p>
+            <p class="text-[11px] text-red-700 mt-0.5">${shopObj.statusReason ? '📝 ' + escapeHtml(shopObj.statusReason) + ' • ' : ''}Stock (+/-) နှင့် Noti များ ပုံမှန်အလုပ်လုပ်နေပါသည်။</p>
+          </div>
+          <button type="button" onclick="openShopStatusModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-3 py-1.5 rounded-xl text-[11px] shrink-0 shadow-sm">🟢 ဆိုင်ပြန်ဖွင့်မည်</button>
+        `;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function setQuickShopStatusReason(txt) {
+      const el = document.getElementById('ssm-reason-input');
+      if (el) el.value = txt;
+      document.getElementById('ssm-reason-err')?.classList.add('hidden');
+    }
+
+    function openShopStatusModal() {
+      const sh = currentShopInfo || {};
+      const isClosed = sh.storeStatus === 'Closed';
+      const stReq = (sh.statusRequest || '').trim();
+      const targetAction = isClosed ? 'Open' : 'Closed';
+
+      const titleEl = document.getElementById('ssm-title');
+      const curEl = document.getElementById('ssm-current-badge');
+      const pendEl = document.getElementById('ssm-pending-note');
+      const quickEl = document.getElementById('ssm-quick-reasons');
+      const submitBtn = document.getElementById('btn-ssm-submit');
+      const inp = document.getElementById('ssm-reason-input');
+
+      if (titleEl) titleEl.innerText = targetAction === 'Closed' ? '🔴 ဆိုင်ခေတ္တပိတ်ရန် Request ပို့မည်' : '🟢 ဆိုင်ပြန်ဖွင့်ရန် Request ပို့မည်';
+      if (curEl) {
+        curEl.innerText = isClosed ? 'လက်ရှိအခြေအနေ: 🔴 ဆိုင်ပိတ်ထားသည်' : 'လက်ရှိအခြေအနေ: 🟢 ဆိုင်ဖွင့်ထားသည်';
+        curEl.className = isClosed ? 'text-xs font-extrabold text-red-600 mt-0.5' : 'text-xs font-extrabold text-emerald-700 mt-0.5';
+      }
+
+      if (pendEl) {
+        if (stReq) {
+          pendEl.innerText = `⏳ လက်ရှိ Request (${stReq === 'CloseRequested' ? 'ဆိုင်ပိတ်ခွင့်' : 'ဆိုင်ပြန်ဖွင့်ခွင့်'}) ပို့ထားပြီးသား ဖြစ်ပါသည် — အကြောင်းပြချက် ပြင်၍ ထပ်ပို့နိုင်ပါသည်။`;
+          pendEl.classList.remove('hidden');
+        } else {
+          pendEl.classList.add('hidden');
+        }
+      }
+
+      const quickList = targetAction === 'Closed'
+        ? ['✈️ ပိုင်ရှင်ခရီးသွားနေပါသည်', '🚚 ဆိုင်အပြောင်းအရွှေ့ ပြုလုပ်နေပါသည်', '🏠 ဆိုင်ခေတ္တပိတ်ထားပါမည်', '📦 Stock စာရင်းပြန်စစ်နေပါသည်']
+        : ['✅ ဆိုင်ပြန်ဖွင့်ပါပြီ — အော်ဒါလက်ခံနိုင်ပါပြီ', '✅ ခရီးမှပြန်ရောက်ပါပြီ', '✅ ဆိုင်အပြောင်းအရွှေ့ ပြီးစီးပါပြီ'];
+
+      if (quickEl) {
+        quickEl.innerHTML = quickList.map(q => `<button type="button" onclick="setQuickShopStatusReason('${escapeHtml(q)}')" class="bg-gray-100 hover:bg-amber-50 text-gray-800 border border-gray-200 px-2.5 py-1 rounded-lg text-[11px] font-bold">${escapeHtml(q)}</button>`).join('');
+      }
+
+      if (submitBtn) {
+        submitBtn.className = targetAction === 'Closed'
+          ? 'flex-1 bg-red-600 hover:bg-red-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm'
+          : 'flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm';
+        submitBtn.innerText = targetAction === 'Closed' ? '🔴 ဆိုင်ပိတ်ခွင့် Request ပို့မည်' : '🟢 ဆိုင်ပြန်ဖွင့်ခွင့် Request ပို့မည်';
+      }
+
+      if (inp) inp.value = '';
+      document.getElementById('ssm-reason-err')?.classList.add('hidden');
+      document.getElementById('shop-status-modal')?.classList.remove('hidden');
+      pushShopHistoryState('shop_status_modal');
+    }
+
+    function closeShopStatusModal() {
+      document.getElementById('shop-status-modal')?.classList.add('hidden');
+    }
+
+    async function submitShopStoreStatusRequest() {
+      const saved = getSavedShopSession();
+      if (!saved || !saved.id || !saved.pin) return;
+
+      const reason = (document.getElementById('ssm-reason-input')?.value || '').trim();
+      const errEl = document.getElementById('ssm-reason-err');
+      if (!reason) {
+        errEl?.classList.remove('hidden');
+        return;
+      }
+      errEl?.classList.add('hidden');
+
+      const sh = currentShopInfo || {};
+      const requestedStatus = sh.storeStatus === 'Closed' ? 'Open' : 'Closed';
+      const btn = document.getElementById('btn-ssm-submit');
+      if (btn) { btn.disabled = true; btn.innerText = '⏳ Admin ထံ ပို့နေသည်...'; }
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'shopRequestStoreStatus',
+            shopId: saved.id,
+            pin: saved.pin,
+            requestedStatus: requestedStatus,
+            reason: reason
+          })
+        });
+
+        if (currentShopInfo) {
+          currentShopInfo.statusRequest = requestedStatus === 'Closed' ? 'CloseRequested' : 'OpenRequested';
+          currentShopInfo.statusReason = reason;
+          updateShopStoreStatusUI(currentShopInfo);
+        }
+
+        closeShopStatusModal();
+        alert(`✅ Admin ထံ ${requestedStatus === 'Closed' ? 'ဆိုင်ပိတ်ခွင့်' : 'ဆိုင်ပြန်ဖွင့်ခွင့်'} Request ပို့ပြီးပါပြီ။ Admin မှ Approve ပေးသည်နှင့် အကျုံးဝင်ပါမည်။`);
+        setTimeout(() => loadShopDashboard(false), 1200);
+      } catch (e) {
+        alert('⚠️ ပေးပို့ရာတွင် အင်တာနက်ချိတ်ဆက်မှု စစ်ဆေးပေးပါ။');
+      }
+
+      if (btn) btn.disabled = false;
     }
 
     initShopApp();
