@@ -395,8 +395,14 @@
             </div>
 
             <div>
-              <label class="block text-xs font-extrabold text-gray-700 mb-1">📝 ပစ္စည်းအကြောင်းအရာ (Description)</label>
-              <textarea id="rs-desc" rows="2" placeholder="အထည်သား၊ အရောင်၊ အသုံးပြုပုံ သို့မဟုတ် အသေးစိတ်အချက်အလက်..." class="w-full border-2 border-amber-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-amber-500"></textarea>
+              <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                <label class="block text-xs font-extrabold text-gray-700">📝 ပစ္စည်းအကြောင်းအရာ (Description)</label>
+                <button type="button" id="btn-rs-ai-desc" onclick="generateShopAiDescription()" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 active:scale-95 text-white font-extrabold text-[11px] px-2.5 py-1 rounded-lg shadow-sm transition shrink-0">
+                  ✨ AI ဖြင့် Description ရေးမည်
+                </button>
+              </div>
+              <textarea id="rs-desc" rows="4" placeholder="အထည်သား၊ အရောင်၊ အသုံးပြုပုံ သို့မဟုတ် ဆေးအညွှန်း... (ပုံရွေးပြီး '✨ AI ဖြင့် Description ရေးမည်' နှိပ်၍လည်း အလိုအလျောက် ရေးနိုင်သည်)" class="w-full border-2 border-amber-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-amber-500"></textarea>
+              <p id="rs-ai-status" class="hidden text-[11px] font-bold mt-1 leading-relaxed"></p>
             </div>
 
             <button type="submit" id="btn-submit-restock" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-3 rounded-xl shadow text-sm">
@@ -2521,6 +2527,108 @@
       }
 
       if (btn) btn.disabled = false;
+    }
+
+    // ==================== STEP 4: AI AUTO DESCRIPTION FROM PHOTO / TEXT ====================
+    async function generateShopAiDescription() {
+      const saved = getSavedShopSession();
+      if (!saved || !saved.id || !saved.pin) return;
+
+      const prodName = (document.getElementById('rs-name')?.value || '').trim();
+      const category = document.getElementById('rs-category')?.value || '';
+      const firstPhoto = (Array.isArray(restockPhotos) && restockPhotos.length > 0) ? restockPhotos[0] : null;
+      const imageBase64 = (firstPhoto && firstPhoto.base64) ? firstPhoto.base64 : '';
+      const imageUrl = (!imageBase64 && firstPhoto && firstPhoto.url) ? firstPhoto.url : '';
+
+      if (!imageBase64 && !imageUrl && !prodName) {
+        alert('⚠️ AI ဖြင့် Description ရေးရန် ပစ္စည်းပုံ (အနည်းဆုံး ၁ ပုံ) ရွေးထည့်ပါ သို့မဟုတ် ပစ္စည်းအမည် အရင်ရိုက်ထည့်ပေးပါ။');
+        return;
+      }
+
+      const btn = document.getElementById('btn-rs-ai-desc');
+      const statusEl = document.getElementById('rs-ai-status');
+      const descEl = document.getElementById('rs-desc');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = '⏳ AI ဖတ်ရှုရေးသားနေ...';
+      }
+      if (statusEl) {
+        statusEl.className = 'text-[11px] font-extrabold text-indigo-700 mt-1 leading-relaxed';
+        statusEl.innerText = imageBase64 || imageUrl
+          ? '🤖 ပစ္စည်းပုံနှင့် စာသားများကို AI ဖတ်ရှုပြီး Description ရေးပေးနေပါသည် (ခဏစောင့်ပါ)...'
+          : '🤖 ပစ္စည်းအမည်မှ Description ရေးပေးနေပါသည် (ခဏစောင့်ပါ)...';
+        statusEl.classList.remove('hidden');
+      }
+
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 30000) : null;
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          signal: controller ? controller.signal : undefined,
+          body: JSON.stringify({
+            action: 'shopGenerateAiDescription',
+            shopId: saved.id,
+            pin: saved.pin,
+            productName: prodName,
+            category: category,
+            imageBase64: imageBase64,
+            imageUrl: imageUrl
+          })
+        });
+        if (timeoutId) clearTimeout(timeoutId);
+        const data = await res.json();
+
+        if (data && data.status === 'ok') {
+          if (data.prohibited) {
+            if (statusEl) {
+              statusEl.className = 'text-[11px] font-extrabold text-red-600 mt-1 leading-relaxed';
+              statusEl.innerText = `🚨 တားမြစ်ပစ္စည်း စစ်ဆေးတွေ့ရှိချက်: ${data.prohibitedReason || 'ဤပစ္စည်းကို တင်ခွင့်မရှိပါ။'}`;
+            }
+            alert(`🚨 တားမြစ်ပစ္စည်း စစ်ဆေးတွေ့ရှိချက်\n\n${data.prohibitedReason || 'လူကြီးဆေး၊ မူးယစ်ဆေး၊ အဆိပ်၊ ဆေးလိပ်၊ အရက်နှင့် ကလေးနှင့်မသက်ဆိုင်သော ပစ္စည်းများ တင်ခွင့်မရှိပါ။'}`);
+          } else if (data.description) {
+            if (descEl) descEl.value = data.description;
+            if (statusEl) {
+              statusEl.className = 'text-[11px] font-extrabold text-emerald-700 mt-1 leading-relaxed';
+              statusEl.innerText = '✅ AI Description ရေးသားပြီးပါပြီ — တစ်ချက်ပြန်ဖတ်စစ်ဆေးပြီး ပို့နိုင်ပါသည်။';
+            }
+          } else {
+            if (statusEl) {
+              statusEl.className = 'text-[11px] font-extrabold text-amber-700 mt-1 leading-relaxed';
+              statusEl.innerText = '⚠️ ပုံမကြည်လင်သဖြင့် စာဖတ်မရပါ — ကိုယ်တိုင်ရေးထည့်ပေးပါ။';
+            }
+          }
+        } else if (data && data.status === 'no_api_key') {
+          if (statusEl) {
+            statusEl.className = 'text-[11px] font-extrabold text-red-600 mt-1 leading-relaxed';
+            statusEl.innerText = '⚠️ Admin ဘက်တွင် GEMINI_API_KEY မထည့်ရသေးပါ — လောလောဆယ် ကိုယ်တိုင်ရေးထည့်နိုင်ပါသည်။';
+          }
+        } else if (data && data.status === 'rate_limit') {
+          if (statusEl) {
+            statusEl.className = 'text-[11px] font-extrabold text-amber-700 mt-1 leading-relaxed';
+            statusEl.innerText = '⏳ AI အသုံးပြုသူများနေပါသည် — စက္ကန့်အနည်းငယ်စောင့်ပြီး ထပ်နှိပ်ပါ (သို့) ကိုယ်တိုင်ရေးပါ။';
+          }
+        } else {
+          if (statusEl) {
+            statusEl.className = 'text-[11px] font-extrabold text-amber-700 mt-1 leading-relaxed';
+            statusEl.innerText = `⚠️ ${(data && data.message) || 'AI ချိတ်ဆက်မှု မအောင်မြင်ပါ'} — ကိုယ်တိုင်ရေးထည့်နိုင်ပါသည်။`;
+          }
+        }
+      } catch (err) {
+        if (timeoutId) clearTimeout(timeoutId);
+        if (statusEl) {
+          statusEl.className = 'text-[11px] font-extrabold text-red-600 mt-1 leading-relaxed';
+          statusEl.innerText = '⚠️ အင်တာနက်လှိုင်းနှေးနေပါသည် — ထပ်နှိပ်ပါ သို့မဟုတ် Description ကို ကိုယ်တိုင်ရေးထည့်ပါ။';
+        }
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = '✨ AI ဖြင့် Description ရေးမည်';
+      }
     }
 
     initShopApp();
