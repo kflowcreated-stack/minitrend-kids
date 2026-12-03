@@ -6923,6 +6923,7 @@
                 <button type="button" onclick="openRestockEditModal('${escapeHtml(rs.requestId)}')" class="bg-blue-600 text-white font-extrabold px-3 py-2 rounded-xl text-xs">✏️ Edit ပြင်မည်</button>
                 <button type="button" onclick="adminApproveRestock('${escapeHtml(rs.requestId)}', this)" class="flex-1 sm:flex-none bg-emerald-600 text-white font-extrabold px-4 py-2 rounded-xl text-xs">✅ Approve</button>
                 <button type="button" onclick="openRejectRestockModal('${escapeHtml(rs.requestId)}')" class="bg-red-50 text-red-700 border border-red-200 font-extrabold px-3 py-2 rounded-xl text-xs">❌ ပယ်ချ</button>
+                <button type="button" onclick="adminStrikeProhibitedRestock('${escapeHtml(rs.requestId)}', this)" class="bg-gray-900 hover:bg-red-700 text-white font-extrabold px-3 py-2 rounded-xl text-xs">🚨 တားမြစ် (Strike)</button>
               </div>
             </div>
           `;
@@ -7021,9 +7022,15 @@
               ? `<span class="bg-red-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold animate-pulse">🔔 Request (အတည်ပြုရန်)</span>`
               : (isApp ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-extrabold">✅ Approved</span>` : `<span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-[10px] font-bold">⏳ မတင်ရသေး</span>`);
 
-            const storeBadge = isClosed
+            const strikeCnt = Number(s.strikeCount || 0);
+            const isSusp = !!s.isSuspended;
+            const strikeBadge = isSusp
+              ? `<span class="bg-gray-900 text-red-300 px-2 py-0.5 rounded-full text-[10px] font-extrabold">🚫 ၁ လ ရပ်နားထား (Strike ${strikeCnt}/3 • ထိ: ${escapeHtml(s.suspendedUntil || '')})</span>`
+              : (strikeCnt > 0 ? `<span class="bg-orange-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold">⚠️ Strike ${strikeCnt}/3</span>` : '');
+
+            const storeBadge = (isClosed
               ? `<span class="bg-red-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold">🔴 ဆိုင်ပိတ်ထား</span>`
-              : `<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold">🟢 ဆိုင်ဖွင့်</span>`;
+              : `<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold">🟢 ဆိုင်ဖွင့်</span>`) + (strikeBadge ? ' ' + strikeBadge : '');
 
             const statusReqBanner = hasStReq
               ? `<div class="mt-2 bg-red-50 border-2 border-red-300 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -9247,6 +9254,62 @@
         setTimeout(() => loadAdminDashboard(false), 900);
       } catch (e) {
         alert('⚠️ အင်တာနက်ချိတ်ဆက်မှု စစ်ဆေးပေးပါ။');
+      }
+    }
+
+    // ==================== STEP 3: ADMIN 3-STRIKE PROHIBITED ITEM ENFORCEMENT ====================
+    async function adminStrikeProhibitedRestock(requestId, btnEl) {
+      const rs = (adminDataCache?.pendingRestocks || []).find(x => x.requestId === requestId);
+      if (!rs) return;
+      const shopObj = (adminDataCache?.shops || []).find(s => s.id === rs.shopId) || {};
+      const curStrike = Number(shopObj.strikeCount || 0);
+      const nextStrike = curStrike + 1;
+
+      const penaltyText = nextStrike === 1
+        ? '⚠️ ၁ ကြိမ်မြောက် — ပစ္စည်းဖျက်ချပြီး ဆိုင်ထံ သတိပေး Noti ပို့ပါမည်။'
+        : (nextStrike === 2
+          ? '🚫 ၂ ကြိမ်မြောက် — ဤဆိုင်ကို Shop App မှ ၁ လ (၃၀ ရက်) ရပ်နားပါမည်။'
+          : '⛔ ၃ ကြိမ်မြောက် — ဤဆိုင်၏ အချက်အလက်နှင့် ပစ္စည်းအားလုံးကို Admin & Shop App မှ အပြီးတိုင် ဖျက်သိမ်းပါမည်!');
+
+      const reason = prompt(
+        `🚨 တားမြစ်ပစ္စည်း Strike (${nextStrike}/3) ပေးရန်\n\n` +
+        `🏪 ဆိုင်: ${rs.shopId} — ${rs.shopName}\n` +
+        `📦 ပစ္စည်း: ${rs.productName}\n` +
+        `${penaltyText}\n\n` +
+        `တားမြစ်ပစ္စည်း အကြောင်းပြချက် ရေးထည့်ပါ:`,
+        'တားမြစ်ပစ္စည်း (လူကြီးဆေး/မူးယစ်ဆေး/အဆိပ်/ဆေးလိပ်/အရက်/ကလေးနှင့်မသက်ဆိုင်သောပစ္စည်း)'
+      );
+      if (reason === null) return;
+      if (!reason.trim()) {
+        alert('⚠️ အကြောင်းပြချက် ရေးထည့်ပေးပါ။');
+        return;
+      }
+
+      if (nextStrike >= 3 && !confirm(`⛔ နောက်ဆုံးအတည်ပြုချက်:\n\nဆိုင် (${rs.shopId} — ${rs.shopName}) ၏ အချက်အလက်နှင့် ပစ္စည်းအားလုံးကို အပြီးတိုင် ဖျက်သိမ်းမည်မှာ ၁၀၀% သေချာပါသလား?`)) {
+        return;
+      }
+
+      if (btnEl) { btnEl.disabled = true; btnEl.innerText = '⏳...'; }
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminStrikeShopForProhibited',
+            requestId: requestId,
+            shopId: rs.shopId,
+            productName: rs.productName,
+            reason: reason.trim()
+          })
+        });
+        showBannerNoti(
+          `🚨 Strike ${nextStrike}/3 အရေးယူပြီး (${rs.shopId})`,
+          penaltyText
+        );
+        setTimeout(() => { loadAdminDashboard(false); loadProducts(true); }, 1300);
+      } catch (e) {
+        alert('⚠️ အင်တာနက်ချိတ်ဆက်မှု စစ်ဆေးပေးပါ။');
+        if (btnEl) { btnEl.disabled = false; btnEl.innerText = '🚨 တားမြစ် (Strike)'; }
       }
     }
 
