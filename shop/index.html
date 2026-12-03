@@ -191,6 +191,9 @@
       <!-- SHOP OPEN / CLOSED STATUS BANNER -->
       <div id="shop-store-status-banner" class="hidden rounded-2xl px-3.5 py-2.5 text-xs font-bold shadow-sm"></div>
 
+      <!-- PROHIBITED ITEM STRIKE WARNING BANNER -->
+      <div id="shop-strike-warning-banner" class="hidden bg-red-600 text-white rounded-2xl px-3.5 py-2.5 text-xs font-bold shadow-sm"></div>
+
       <!-- 3 Stat Cards -->
       <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
         <button type="button" onclick="switchShopTab('orders')" class="bg-white border-2 border-amber-200 p-3 rounded-2xl shadow-sm text-center hover:border-amber-400 transition">
@@ -245,9 +248,19 @@
         <div class="bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2.5 text-[11px] text-blue-950 font-bold leading-relaxed">
           📊 Admin ထံ Approve ပြီးသား မိမိဆိုင်ပစ္စည်းများ၏ လက်ရှိ Stock မှတ်တမ်း ဖြစ်ပါသည်။ ဆိုင်တွင် လာဝယ်သူအား ရောင်းမိလိုက်ပါက <b>"−"</b> နှိပ်၍ ချက်ချင်းလျှော့ထားနိုင်သလို ပစ္စည်းထပ်ရောက်ပါက <b>"+"</b> နှိပ်၍ တိုးနိုင်ပါသည်။ <b>"🏷️ Promo ချ/ပြင်"</b> ဖြင့်လည်း ချက်ချင်း Promotion ချနိုင်ပါသည်။
         </div>
-        <div class="bg-white rounded-2xl border border-amber-200 p-3 shadow-sm flex gap-2 items-center">
-          <input type="text" id="mystock-search" oninput="renderMyStockHistory()" placeholder="🔍 မိမိပစ္စည်းအမည် သို့မဟုတ် အမျိုးအစား ရှာရန်..." class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500">
-          <button type="button" onclick="loadShopDashboard(false)" class="bg-amber-600 text-white font-extrabold px-3 py-2 rounded-xl text-xs shrink-0">🔄 စစ်မည်</button>
+        <div class="bg-white rounded-2xl border border-amber-200 p-3 shadow-sm space-y-2.5">
+          <div class="flex gap-2 items-center">
+            <input type="text" id="mystock-search" oninput="renderMyStockHistory()" placeholder="🔍 မိမိပစ္စည်းအမည် ရှာရန်..." class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500">
+            <button type="button" onclick="loadShopDashboard(false)" class="bg-amber-600 text-white font-extrabold px-3 py-2 rounded-xl text-xs shrink-0">🔄 စစ်မည်</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 items-center">
+            <select id="mystock-cat-filter" onchange="renderMyStockHistory()" class="border-2 border-amber-200 rounded-xl px-2.5 py-1.5 text-xs font-extrabold bg-amber-50/50 text-gray-800">
+              <option value="ALL">📂 အမျိုးအစားကို ရှာမည် (အားလုံး)</option>
+            </select>
+            <button type="button" id="msf-btn-all" onclick="setMyStockFilter('all')" class="bg-gray-900 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold">📦 အားလုံး</button>
+            <button type="button" id="msf-btn-low4" onclick="setMyStockFilter('low4')" class="bg-red-50 text-red-700 border border-red-300 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold">🔴 လက်ကျန်နည်းနေသည့် ပစ္စည်းများ (<span id="msf-cnt-low4">0</span>)</button>
+            <button type="button" id="msf-btn-under10" onclick="setMyStockFilter('under10')" class="bg-orange-50 text-orange-800 border border-orange-300 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold">🟠 လက်ကျန် ၁၀ ခုအောက် ပစ္စည်းများ (<span id="msf-cnt-under10">0</span>)</button>
+          </div>
         </div>
         <div id="shop-mystock-list" class="space-y-3">
           <p class="text-xs text-gray-400 py-8 text-center bg-white rounded-2xl border">⏳ ပစ္စည်းစာရင်း ရယူနေပါသည်...</p>
@@ -1181,17 +1194,67 @@
       }
     }
 
-    // ==================== MY STOCK HISTORY WITH DIRECT +/- ADJUSTMENT ====================
+    // ==================== MY STOCK HISTORY WITH DIRECT +/- ADJUSTMENT & LOW-STOCK FILTERS ====================
+    let myStockFilterMode = 'all'; // 'all' | 'low4' | 'under10'
+
+    function getProductMinActiveStock(p) {
+      if (!p) return 0;
+      const needsAge = AGE_REQUIRED_CATS.includes(p.category);
+      if (!needsAge) return (p.stocks && p.stocks[0]) || 0;
+      const activeStocks = [];
+      STANDARD_AGE_ORDER.forEach(i => {
+        const pr = (p.prices && p.prices[i]) || 0;
+        const stk = (p.stocks && p.stocks[i]) || 0;
+        if (pr > 0 || stk > 0) activeStocks.push(stk);
+      });
+      if (activeStocks.length === 0) return Number(p.totalStock || 0);
+      return Math.min(...activeStocks);
+    }
+
+    function setMyStockFilter(mode) {
+      myStockFilterMode = mode;
+      const bAll = document.getElementById('msf-btn-all');
+      const bLow = document.getElementById('msf-btn-low4');
+      const bU10 = document.getElementById('msf-btn-under10');
+      if (bAll) bAll.className = mode === 'all' ? 'bg-gray-900 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold shadow-sm' : 'bg-gray-100 text-gray-700 px-2.5 py-1.5 rounded-xl text-[11px] font-bold';
+      if (bLow) bLow.className = mode === 'low4' ? 'bg-red-600 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold shadow-sm' : 'bg-red-50 text-red-700 border border-red-300 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold';
+      if (bU10) bU10.className = mode === 'under10' ? 'bg-orange-600 text-white px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold shadow-sm' : 'bg-orange-50 text-orange-800 border border-orange-300 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold';
+      renderMyStockHistory();
+    }
+
     function renderMyStockHistory() {
       const box = document.getElementById('shop-mystock-list');
       const badge = document.getElementById('tab-badge-mystock');
       if (badge) badge.innerText = shopProductsCache.length;
+
+      const catSel = document.getElementById('mystock-cat-filter');
+      if (catSel) {
+        const prevCat = catSel.value || 'ALL';
+        const uniqueCats = [...new Set(shopProductsCache.map(p => p.category).filter(Boolean))];
+        catSel.innerHTML = `<option value="ALL">📂 အမျိုးအစားကို ရှာမည် (အားလုံး)</option>` +
+          uniqueCats.map(c => `<option value="${escapeHtml(c)}">📂 ${escapeHtml(c)}</option>`).join('');
+        if ([...catSel.options].some(o => o.value === prevCat)) catSel.value = prevCat;
+      }
+
+      const low4Cnt = shopProductsCache.filter(p => getProductMinActiveStock(p) <= 4).length;
+      const under10Cnt = shopProductsCache.filter(p => getProductMinActiveStock(p) < 10).length;
+      const cLow = document.getElementById('msf-cnt-low4');
+      const cU10 = document.getElementById('msf-cnt-under10');
+      if (cLow) cLow.innerText = low4Cnt;
+      if (cU10) cU10.innerText = under10Cnt;
+
       if (!box) return;
 
       const q = (document.getElementById('mystock-search')?.value || '').trim().toLowerCase();
+      const catF = catSel ? catSel.value : 'ALL';
+
       const filtered = shopProductsCache.filter(p => {
-        if (!q) return true;
-        return (p.name || '').toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
+        if (catF !== 'ALL' && p.category !== catF) return false;
+        const minStk = getProductMinActiveStock(p);
+        if (myStockFilterMode === 'low4' && minStk > 4) return false;
+        if (myStockFilterMode === 'under10' && minStk >= 10) return false;
+        if (q && !(p.name || '').toLowerCase().includes(q) && !(p.category || '').toLowerCase().includes(q)) return false;
+        return true;
       });
 
       if (shopProductsCache.length === 0) {
@@ -1199,7 +1262,7 @@
         return;
       }
       if (filtered.length === 0) {
-        box.innerHTML = `<div class="bg-white rounded-2xl border p-8 text-center text-xs text-gray-400">ရှာဖွေထားသော ပစ္စည်း မတွေ့ရှိပါ။</div>`;
+        box.innerHTML = `<div class="bg-white rounded-2xl border p-8 text-center text-xs text-gray-400">ရွေးချယ်ထားသော Filter တွင် ပစ္စည်း မတွေ့ရှိပါ။</div>`;
         return;
       }
 
@@ -1214,19 +1277,22 @@
         const promoBadge = prInfo.isPromo
           ? `<span class="bg-rose-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold">🏷️ Promo: ${prInfo.promoPrice.toLocaleString()} Ks</span>`
           : '';
+        const isProductLow4 = getProductMinActiveStock(p) <= 4;
 
         let stockRowsHtml = '';
         if (!needsAge) {
           const stk = (p.stocks && p.stocks[0]) || 0;
+          const isLowRow = stk <= 4;
           stockRowsHtml = `
-            <div class="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs">
+            <div class="flex items-center justify-between gap-2 ${isLowRow ? 'bg-red-50 border-red-300' : 'bg-gray-50 border-gray-200'} border rounded-xl px-3 py-2 text-xs">
               <div>
-                <span class="font-extrabold text-gray-800">လက်ရှိ Stock</span>
+                <span class="font-extrabold ${isLowRow ? 'text-red-700' : 'text-gray-800'}">လက်ရှိ Stock</span>
                 ${showPrice > 0 ? `<span class="text-[11px] text-emerald-700 font-bold ml-1.5">(${showPrice.toLocaleString()} Ks)</span>` : ''}
+                ${isLowRow ? `<p class="text-[10px] font-extrabold text-red-600 mt-0.5">⚠️ Stock နည်းနေပါပြီ (ကျန် ${stk} ခု)</p>` : ''}
               </div>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="shopAdjustProductStock(${origIdx}, 0, -1)" class="w-8 h-8 rounded-lg bg-red-100 hover:bg-red-200 active:scale-95 text-red-700 font-extrabold text-base">−</button>
-                <span class="w-9 text-center font-extrabold text-sm ${stk <= 0 ? 'text-red-600' : 'text-gray-900'}">${stk}</span>
+                <span class="w-9 text-center font-extrabold text-sm ${isLowRow ? 'text-red-600' : 'text-gray-900'}">${stk}</span>
                 <button type="button" onclick="shopAdjustProductStock(${origIdx}, 0, 1)" class="w-8 h-8 rounded-lg bg-emerald-100 hover:bg-emerald-200 active:scale-95 text-emerald-800 font-extrabold text-base">+</button>
               </div>
             </div>
@@ -1237,40 +1303,52 @@
             const stk = (p.stocks && p.stocks[i]) || 0;
             const pr = (p.prices && p.prices[i]) || 0;
             if (pr <= 0 && stk <= 0) return '';
+            const isLowRow = stk <= 4;
             return `
-              <div class="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs">
+              <div class="flex items-center justify-between gap-2 ${isLowRow ? 'bg-red-50 border-red-300' : 'bg-gray-50 border-gray-200'} border rounded-xl px-3 py-1.5 text-xs">
                 <div class="min-w-0">
-                  <span class="font-extrabold text-gray-800">${escapeHtml(sz)}</span>
+                  <span class="font-extrabold ${isLowRow ? 'text-red-700' : 'text-gray-800'}">${escapeHtml(sz)}</span>
                   ${pr > 0 ? `<span class="text-[10px] text-emerald-700 font-bold ml-1">(${pr.toLocaleString()} Ks)</span>` : ''}
+                  ${isLowRow ? `<p class="text-[10px] font-extrabold text-red-600">⚠️ Stock နည်းနေပါပြီ</p>` : ''}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button type="button" onclick="shopAdjustProductStock(${origIdx}, ${i}, -1)" class="w-8 h-8 rounded-lg bg-red-100 hover:bg-red-200 active:scale-95 text-red-700 font-extrabold text-base">−</button>
-                  <span class="w-9 text-center font-extrabold text-sm ${stk <= 0 ? 'text-red-600' : 'text-gray-900'}">${stk}</span>
+                  <span class="w-9 text-center font-extrabold text-sm ${isLowRow ? 'text-red-600' : 'text-gray-900'}">${stk}</span>
                   <button type="button" onclick="shopAdjustProductStock(${origIdx}, ${i}, 1)" class="w-8 h-8 rounded-lg bg-emerald-100 hover:bg-emerald-200 active:scale-95 text-emerald-800 font-extrabold text-base">+</button>
                 </div>
               </div>
             `;
           }).join('') || `
-            <div class="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs">
-              <span class="font-extrabold text-gray-800">${STANDARD_AGES[6]}</span>
+            <div class="flex items-center justify-between gap-2 bg-red-50 border border-red-300 rounded-xl px-3 py-2 text-xs">
+              <div>
+                <span class="font-extrabold text-red-700">${STANDARD_AGES[6]}</span>
+                <p class="text-[10px] font-extrabold text-red-600">⚠️ Stock နည်းနေပါပြီ</p>
+              </div>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="shopAdjustProductStock(${origIdx}, 6, -1)" class="w-8 h-8 rounded-lg bg-red-100 text-red-700 font-extrabold text-base">−</button>
-                <span class="w-9 text-center font-extrabold text-sm">0</span>
+                <span class="w-9 text-center font-extrabold text-sm text-red-600">0</span>
                 <button type="button" onclick="shopAdjustProductStock(${origIdx}, 6, 1)" class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold text-base">+</button>
               </div>
             </div>
           `;
         }
 
+        const lowBannerHtml = isProductLow4
+          ? `<div class="bg-red-600 text-white rounded-xl px-3 py-1.5 text-[11px] font-extrabold flex items-center justify-between gap-2">
+               <span>🚨 Stock နည်းနေပါပြီ (၄ ခုနှင့်အောက်) — Stock ထပ်တိုးပေးပါ</span>
+             </div>`
+          : '';
+
         return `
-          <div class="bg-white rounded-2xl border-2 ${prInfo.isPromo ? 'border-rose-300' : 'border-amber-200'} p-3.5 shadow-sm space-y-2.5">
+          <div class="bg-white rounded-2xl border-2 ${isProductLow4 ? 'border-red-400' : (prInfo.isPromo ? 'border-rose-300' : 'border-amber-200')} p-3.5 shadow-sm space-y-2.5">
+            ${lowBannerHtml}
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <img src="${escapeHtml(firstImg)}" class="w-14 h-14 rounded-xl object-cover border bg-gray-50 shrink-0">
                 <div class="flex-1 min-w-0">
                   <div class="flex flex-wrap items-center gap-1">
                     <span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full text-[10px] font-extrabold">${escapeHtml(p.category)}</span>
-                    <span class="${p.totalStock <= 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'} px-2 py-0.5 rounded-full text-[10px] font-extrabold">စုစုပေါင်း: ${p.totalStock} ခု</span>
+                    <span class="${p.totalStock <= 4 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'} px-2 py-0.5 rounded-full text-[10px] font-extrabold">စုစုပေါင်း: ${p.totalStock} ခု</span>
                     ${promoBadge}
                   </div>
                   <p class="font-extrabold text-xs sm:text-sm text-gray-900 truncate mt-1">${escapeHtml(p.name)}</p>
@@ -1723,12 +1801,16 @@
       try {
         const res = await fetch(`${APPS_SCRIPT_URL}?action=getShopData&shopId=${encodeURIComponent(shopId)}&pin=${encodeURIComponent(pin)}&t=${Date.now()}`, { cache: "no-store" });
         const data = await res.json();
-        if (data && data.status === 'ok' && data.shop) {
+        if (data && data.status === 'suspended') {
+          errEl.innerText = `🚫 ဤဆိုင်အကောင့်သည် တားမြစ်ပစ္စည်း (Strike ${data.strikeCount || 2}/3) ကြောင့် ${data.suspendedUntil || '၁ လ'} အထိ ခေတ္တရပ်နားထားပါသည်။`;
+          errEl.classList.remove('hidden');
+        } else if (data && data.status === 'ok' && data.shop) {
           saveShopSession({ id: data.shop.id, name: data.shop.name, pin: pin, commissionRate: data.shop.commissionRate });
           document.getElementById('shop-login-pin').value = '';
           showDashboardScreen();
           renderShopData(data, false);
         } else {
+          errEl.innerText = '❌ ဆိုင် Code သို့မဟုတ် PIN နံပါတ် မှားယွင်းနေပါသည်၊ ပြန်လည်စစ်ဆေးပါ။';
           errEl.classList.remove('hidden');
         }
       } catch (err) {
@@ -1805,6 +1887,11 @@
       try {
         const res = await fetch(`${APPS_SCRIPT_URL}?action=getShopData&shopId=${encodeURIComponent(saved.id)}&pin=${encodeURIComponent(saved.pin)}&t=${Date.now()}`, { cache: "no-store" });
         const data = await res.json();
+        if (data && data.status === 'suspended') {
+          alert(`🚫 တားမြစ်ပစ္စည်း (Strike ${data.strikeCount || 2}/3) ကြောင့် သင့်ဆိုင်အကောင့်ကို ${data.suspendedUntil || '၁ လ'} အထိ ရပ်နားထားပါသည်။`);
+          logoutShop();
+          return;
+        }
         if (data && data.status === 'unauthorized') { logoutShop(); return; }
         if (data && data.status === 'ok') renderShopData(data, silent);
       } catch (e) {}
@@ -1823,6 +1910,7 @@
       if (data.shop) {
         applyShopApprovalGate(data.shop);
         updateShopStoreStatusUI(data.shop);
+        updateShopStrikeBannerUI(data.shop);
         document.getElementById('shop-header-name').innerText = `${data.shop.name} (${data.shop.id})`;
         if (savedSess && savedSess.id === data.shop.id) {
           savedSess.name = data.shop.name || savedSess.name;
@@ -2130,14 +2218,52 @@
       }
     }
 
+    function updateShopStrikeBannerUI(shopObj) {
+      const box = document.getElementById('shop-strike-warning-banner');
+      if (!box || !shopObj) return;
+      const sc = Number(shopObj.strikeCount || 0);
+      if (sc <= 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      if (sc === 1) {
+        box.innerHTML = `⚠️ <b>တားမြစ်ပစ္စည်း သတိပေးချက် (Strike 1/3):</b> နောက်တစ်ကြိမ် တားမြစ်ပစ္စည်း (လူကြီးဆေး/မူးယစ်ဆေး/အဆိပ်/ဆေးလိပ်/အရက်) ထပ်တင်မိပါက Shop App မှ <b>၁ လ ရပ်နား</b>ခံရပါမည်။`;
+      } else {
+        box.innerHTML = `🚨 <b>နောက်ဆုံးသတိပေးချက် (Strike ${sc}/3):</b> နောက်တစ်ကြိမ် တားမြစ်ပစ္စည်း ထပ်တင်မိပါက သင့်ဆိုင်အချက်အလက်နှင့် ပစ္စည်းအားလုံးကို <b>အပြီးတိုင် ဖျက်သိမ်း</b>ပါမည်။`;
+      }
+    }
+
+    function detectProhibitedKeywordsClient(nameStr, descStr) {
+      const txt = ((nameStr || '') + ' ' + (descStr || '')).toLowerCase();
+      const rules = [
+        { label: 'မူးယစ်ဆေးဝါး', re: /မူးယစ်|ဘိန်း|ဆေးခြောက်|ရာဘ|wy\b|narcotic|marijuana|cannabis|meth|heroin|cocaine/i },
+        { label: 'အဆိပ် / ဘေးအန္တရာယ်ဖြစ်စေသောပစ္စည်း', re: /အဆိပ်|ပိုးသတ်ဆေး|ကြွက်သတ်ဆေး|ပေါက်ကွဲ|ဓားမြှောင်|သေနတ်|poison|pesticide|toxic|explosive|weapon/i },
+        { label: 'အရက် / ဘီယာ / ဝိုင်', re: /အရက်|ဘီယာ|ဝိုင်|ဝီစကီ|alcohol|beer|whisky|whiskey|vodka|liquor|wine\b/i },
+        { label: 'ဆေးလိပ် / စီးကရက် / Vape', re: /ဆေးလိပ်|စီးကရက်|ဆေးပေါ့လိပ်|vape|e-cig|cigarette|tobacco|nicotine/i },
+        { label: 'လူကြီးသောက်ဆေး', re: /လူကြီးသောက်ဆေး|လူကြီးဆေး|ကာမဆေး|စိတ်ငြိမ်ဆေး|အိပ်ဆေး|adult\s*med|viagra|sleeping\s*pill/i }
+      ];
+      for (const r of rules) {
+        if (r.re.test(txt)) return r.label;
+      }
+      return '';
+    }
+
     async function submitShopRestock(e) {
       e.preventDefault();
       const saved = getSavedShopSession();
       if (!saved) return;
-      const btn = document.getElementById('btn-submit-restock');
-      btn.disabled = true; btn.innerText = "⏳ ပုံများနှင့် Stock ပို့နေပါသည်...";
 
       const prodNameVal = document.getElementById('rs-name').value.trim();
+      const descValCheck = document.getElementById('rs-desc').value.trim();
+      const matchedBad = detectProhibitedKeywordsClient(prodNameVal, descValCheck);
+      if (matchedBad) {
+        alert(`🚨 တားမြစ်ပစ္စည်း စစ်ဆေးတွေ့ရှိချက် (${matchedBad})\n\nလူကြီးဆေး၊ မူးယစ်ဆေး၊ အဆိပ်၊ ဆေးလိပ်၊ အရက်နှင့် ကလေးနှင့်မသက်ဆိုင်သောပစ္စည်းများ တင်ခွင့်မရှိပါ။\n\n(၁ ကြိမ်: သတိပေး | ၂ ကြိမ်: ၁ လ ရပ်နား | ၃ ကြိမ်: အပြီးတိုင် ဖျက်သိမ်း)`);
+        return;
+      }
+
+      const btn = document.getElementById('btn-submit-restock');
+      btn.disabled = true; btn.innerText = "⏳ ပုံများနှင့် Stock ပို့နေပါသည်...";
       const origPriceVal = parseInt(document.getElementById('rs-price').value, 10) || 0;
       const promoEnabled = !!document.getElementById('rs-promo-enabled')?.checked;
       const promoPriceVal = parseInt(document.getElementById('rs-promo-price')?.value, 10) || 0;
