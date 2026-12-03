@@ -74,9 +74,36 @@
     }
     .noti-safe-top { top: calc(0.75rem + env(safe-area-inset-top, 0px)); }
     button, a { touch-action: manipulation; }
+    :root {
+      color-scheme: light;
+    }
     input, select, textarea {
       font-size: 16px !important;
       touch-action: manipulation;
+    }
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    select,
+    textarea {
+      color: #1e3a8a !important;
+      -webkit-text-fill-color: #1e3a8a !important;
+      background-color: #ffffff !important;
+      caret-color: #1e3a8a !important;
+    }
+    select option {
+      color: #1e3a8a !important;
+      background-color: #ffffff !important;
+    }
+    input::placeholder,
+    textarea::placeholder {
+      color: #6b7280 !important;
+      -webkit-text-fill-color: #6b7280 !important;
+      opacity: 1 !important;
+    }
+    input:-webkit-autofill,
+    textarea:-webkit-autofill,
+    select:-webkit-autofill {
+      -webkit-text-fill-color: #1e3a8a !important;
+      box-shadow: 0 0 0px 1000px #ffffff inset !important;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -406,7 +433,7 @@
                   </button>
                 </div>
               </div>
-              <textarea id="rs-desc" rows="4" spellcheck="false" style="color:#111827 !important; background-color:#ffffff !important; -webkit-text-fill-color:#111827 !important;" placeholder="အထည်သား၊ အရောင်၊ အသုံးပြုပုံ သို့မဟုတ် ဆေးအညွှန်း... (ပုံရွေးလျှင် အလိုအလျောက် ဖြည့်ပေးမည် / ⚡ Auto ဖြည့် နှိပ်၍လည်း ရသည်)" class="w-full bg-white text-gray-900 border-2 border-amber-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-amber-500"></textarea>
+              <textarea id="rs-desc" rows="4" spellcheck="false" style="color:#1e3a8a !important; background-color:#ffffff !important; -webkit-text-fill-color:#1e3a8a !important;" placeholder="အထည်သား၊ အရောင်၊ အသုံးပြုပုံ သို့မဟုတ် ဆေးအညွှန်း... (ပုံရွေးလျှင် အလိုအလျောက် ဖြည့်ပေးမည် / ⚡ Auto ဖြည့် နှိပ်၍လည်း ရသည်)" class="w-full bg-white text-blue-900 border-2 border-amber-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-amber-500"></textarea>
               <p id="rs-ai-status" class="hidden text-[11px] font-bold mt-1 leading-relaxed"></p>
             </div>
 
