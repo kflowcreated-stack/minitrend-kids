@@ -676,6 +676,9 @@
       if ('Notification' in window && Notification.permission === 'granted') {
         initRiderFirebasePush(saved.id, false);
       }
+      if (typeof ensureRiderGpsWatch === 'function') {
+        ensureRiderGpsWatch(false);
+      }
     }
 
     async function loadDeliveryDashboard(silent = false) {
@@ -1287,6 +1290,38 @@
       return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
     }
 
+    let riderLastSyncedGps = null;
+    let riderLastSyncedGpsTs = 0;
+
+    function syncRiderGpsToServer(force = false) {
+      const saved = getSavedRiderSession();
+      if (!saved || !saved.id || !saved.pin || !riderCurrentGps || currentRiderDuty === 'Off') return;
+      const now = Date.now();
+      const elapsed = now - riderLastSyncedGpsTs;
+      const movedKm = riderLastSyncedGps ? calcRiderDistanceKm(riderLastSyncedGps, riderCurrentGps) : Infinity;
+
+      if (!force) {
+        if (riderLastSyncedGps && elapsed < 30000) return;
+        if (riderLastSyncedGps && elapsed < 180000 && movedKm < 0.3) return;
+      }
+
+      riderLastSyncedGps = { lat: riderCurrentGps.lat, lng: riderCurrentGps.lng };
+      riderLastSyncedGpsTs = now;
+
+      fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'updateRiderGps',
+          riderId: saved.id,
+          pin: saved.pin,
+          lat: riderCurrentGps.lat,
+          lng: riderCurrentGps.lng
+        })
+      }).catch(() => {});
+    }
+
     function ensureRiderGpsWatch(forcePrompt = false) {
       if (!navigator.geolocation) {
         riderGpsStatus = 'denied';
@@ -1301,6 +1336,7 @@
         (pos) => {
           riderCurrentGps = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           riderGpsStatus = 'active';
+          syncRiderGpsToServer(forcePrompt);
           updateNearbyPickupsUI(true);
         },
         () => {
