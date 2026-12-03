@@ -504,7 +504,7 @@
       <div class="flex justify-between items-center border-b px-4 py-3 bg-gradient-to-r from-amber-50 via-pink-50 to-rose-50 shrink-0">
         <div>
           <h3 class="text-sm sm:text-base font-extrabold text-pink-700">🎡 ကံစမ်းမဲ လှည့်ဘီး (ဗလာမပါ)</h3>
-          <p class="text-[10px] text-gray-600 font-bold">တစ်ရက်လျှင် ၁ ကြိမ် ကံစမ်းပြီး ယနေ့ ည ၁၂:၀၀ မတိုင်မီ သုံးနိုင်သည်</p>
+          <p class="text-[10px] text-gray-600 font-bold">၇ ရက်လျှင် ၁ ကြိမ် ကံစမ်းနိုင်ပြီး ပေါက်ဆု Token ကို ၃ ရက်အထိ သုံးနိုင်သည်</p>
         </div>
         <button type="button" onclick="closeLuckyDrawModal()" class="text-gray-400 hover:text-gray-800 text-xl font-bold px-1">✕</button>
       </div>
@@ -524,16 +524,21 @@
           </button>
         </div>
         <div id="ld-result-box" class="hidden rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-300 p-3 text-left space-y-1.5">
-          <p class="text-xs font-extrabold text-emerald-800">🎉 ဂုဏ်ယူပါတယ် မေမေ! ယနေ့ရရှိထားသော ဆုလက်ဆောင်</p>
+          <p class="text-xs font-extrabold text-emerald-800">🎉 ဂုဏ်ယူပါတယ် မေမေ! ရရှိထားသော ဆုလက်ဆောင် Token</p>
           <p id="ld-result-title" class="text-sm font-extrabold text-pink-700"></p>
           <p id="ld-result-desc" class="text-[11px] font-bold text-gray-700"></p>
           <button type="button" onclick="closeLuckyDrawModal()" class="w-full mt-1 bg-pink-600 hover:bg-pink-700 text-white font-extrabold py-2 px-3 rounded-xl text-xs shadow-sm">🛍️ ပစ္စည်းရွေးဝယ်ပြီး ဆုသုံးမည်</button>
+        </div>
+        <div id="ld-cooldown-box" class="hidden rounded-2xl bg-gray-50 border-2 border-gray-200 p-3 text-left space-y-1">
+          <p id="ld-cooldown-title" class="text-xs font-extrabold text-gray-800"></p>
+          <p id="ld-cooldown-desc" class="text-[11px] font-bold text-gray-600"></p>
         </div>
         <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-2.5 text-left text-[11px] text-gray-700 font-bold space-y-1">
           <p class="font-extrabold text-amber-900">📌 စည်းကမ်းချက်များ</p>
           <p>• <span class="text-pink-700 font-extrabold">၂၀,၀၀၀ ကျပ်အထက်</span> ဝယ်ယူမှ Delivery Free (၄,၅၀၀ Ks) နှင့် Deli တစ်ဝက် (၂,၂၅၀ Ks) သုံးခွင့်ရှိပါမည်။</p>
           <p>• ၁,၀၀၀ ကျပ် နှင့် ၅၀၀ ကျပ် လျှော့ဈေးကို ပမာဏမရွေး အသုံးပြုနိုင်ပါသည်။</p>
-          <p>• တစ်ရက်လျှင် ၁ ကြိမ်သာ လှည့်နိုင်ပြီး ယနေ့ ည ၁၂:၀၀ မတိုင်မီ အကျုံးဝင်ပါသည်။</p>
+          <p>• တစ်ကြိမ်လှည့်ပြီး <span class="text-pink-700 font-extrabold">၇ ရက်အကြာ</span> မှ နောက်တစ်ကြိမ် ပြန်လှည့်နိုင်ပါသည်။</p>
+          <p>• ကံစမ်းမဲပေါက် Token ကို <span class="text-pink-700 font-extrabold">၃ ရက်အတွင်း</span> အသုံးပြုနိုင်ပြီး ၃ ရက်ပြည့်ပါက အလိုအလျောက် ပျောက်သွားပါမည်။</p>
         </div>
       </div>
     </div>
@@ -3033,8 +3038,10 @@
       renderLuckyDrawBanner();
     }
 
-    // ==================== 🎡 LUCKY DRAW WHEEL (CHOICE 1: MIN 20,000 KS) ====================
+    // ==================== 🎡 LUCKY DRAW WHEEL (7-DAY SPIN COOLDOWN + 3-DAY TOKEN TTL) ====================
     const LUCKY_DRAW_STORAGE_KEY = 'minitrend_luckydraw_spin_v1';
+    const LUCKY_DRAW_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+    const LUCKY_DRAW_TOKEN_TTL_MS = 3 * 24 * 60 * 60 * 1000;
     const LUCKY_DRAW_PRIZES = [
       { id: 'deli_free', label: '🚚 Delivery Free (၄,၅၀၀ ကျပ် Save)', shortLabel: 'Delivery Free (-4,500 Ks)', type: 'delivery', discount: 4500, minOrder: 20000, weight: 18, angle: 45, desc: '၂၀,၀၀၀ ကျပ်အထက် ဝယ်ယူမှုအတွက် Delivery ခ ၄,၅၀၀ ကျပ် လုံးဝ Free ရရှိပါမည်။' },
       { id: 'off_1000', label: '💸 ၁,၀၀၀ ကျပ် လျှော့ဈေး', shortLabel: '၁,၀၀၀ ကျပ် လျှော့ဈေး', type: 'order', discount: 1000, minOrder: 0, weight: 35, angle: 315, desc: 'ပမာဏမရွေး ဝယ်ယူမှုတိုင်းအတွက် စုစုပေါင်းကျသင့်ငွေထဲမှ ၁,၀၀၀ ကျပ် လျှော့ပေးပါမည်။' },
@@ -3057,14 +3064,90 @@
       catch (e) { return new Date().toISOString().slice(0, 10); }
     }
 
+    function formatLuckyDrawRemaining(ms) {
+      const safeMs = Math.max(0, Number(ms) || 0);
+      const totalMins = Math.ceil(safeMs / 60000);
+      const days = Math.floor(totalMins / (60 * 24));
+      const hours = Math.floor((totalMins % (60 * 24)) / 60);
+      const mins = totalMins % 60;
+      if (days > 0) return hours > 0 ? `${days} ရက် ${hours} နာရီ` : `${days} ရက်`;
+      if (hours > 0) return mins > 0 ? `${hours} နာရီ ${mins} မိနစ်` : `${hours} နာရီ`;
+      return `${Math.max(1, mins)} မိနစ်`;
+    }
+
+    function formatLuckyDrawShortRemain(ms) {
+      const safeMs = Math.max(0, Number(ms) || 0);
+      const days = Math.ceil(safeMs / (24 * 60 * 60 * 1000));
+      if (days >= 1) return `${days} ရက်ကျန်`;
+      const hrs = Math.max(1, Math.ceil(safeMs / (60 * 60 * 1000)));
+      return `${hrs} နာရီကျန်`;
+    }
+
     function loadTodayLuckyDrawSpin() {
       try {
         const raw = localStorage.getItem(LUCKY_DRAW_STORAGE_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        if (!parsed || parsed.dateKey !== getYangonDateKey()) return null;
-        const prize = LUCKY_DRAW_PRIZES.find(p => p.id === parsed.prizeId);
-        return prize ? { dateKey: parsed.dateKey, used: !!parsed.used, prize } : null;
+        if (!parsed || typeof parsed !== 'object') return null;
+
+        const now = Date.now();
+        let spunAtMs = Number(parsed.spunAtMs || 0);
+        let tokenExpiresAtMs = Number(parsed.tokenExpiresAtMs || 0);
+        let nextSpinAtMs = Number(parsed.nextSpinAtMs || 0);
+
+        if (!spunAtMs) {
+          if (parsed.dateKey && parsed.dateKey === getYangonDateKey()) {
+            spunAtMs = now;
+            tokenExpiresAtMs = spunAtMs + LUCKY_DRAW_TOKEN_TTL_MS;
+            nextSpinAtMs = spunAtMs + LUCKY_DRAW_COOLDOWN_MS;
+            try {
+              localStorage.setItem(LUCKY_DRAW_STORAGE_KEY, JSON.stringify({
+                spunAtMs, tokenExpiresAtMs, nextSpinAtMs,
+                prizeId: parsed.prizeId || '',
+                used: !!parsed.used
+              }));
+            } catch (e) {}
+          } else {
+            try { localStorage.removeItem(LUCKY_DRAW_STORAGE_KEY); } catch (e) {}
+            return null;
+          }
+        }
+
+        if (!tokenExpiresAtMs) tokenExpiresAtMs = spunAtMs + LUCKY_DRAW_TOKEN_TTL_MS;
+        if (!nextSpinAtMs) nextSpinAtMs = spunAtMs + LUCKY_DRAW_COOLDOWN_MS;
+
+        if (now >= nextSpinAtMs) {
+          try { localStorage.removeItem(LUCKY_DRAW_STORAGE_KEY); } catch (e) {}
+          return null;
+        }
+
+        const used = !!parsed.used;
+        const tokenExpired = now >= tokenExpiresAtMs;
+        const prize = (!tokenExpired && parsed.prizeId)
+          ? (LUCKY_DRAW_PRIZES.find(p => p.id === parsed.prizeId) || null)
+          : null;
+
+        if (tokenExpired && parsed.prizeId) {
+          try {
+            localStorage.setItem(LUCKY_DRAW_STORAGE_KEY, JSON.stringify({
+              spunAtMs, tokenExpiresAtMs, nextSpinAtMs,
+              prizeId: '',
+              used: used
+            }));
+          } catch (e) {}
+        }
+
+        return {
+          spunAtMs,
+          tokenExpiresAtMs,
+          nextSpinAtMs,
+          used,
+          tokenExpired,
+          tokenActive: !used && !tokenExpired && !!prize,
+          tokenRemainMs: Math.max(0, tokenExpiresAtMs - now),
+          nextSpinRemainMs: Math.max(0, nextSpinAtMs - now),
+          prize
+        };
       } catch (e) { return null; }
     }
 
@@ -3088,15 +3171,19 @@
         host.className = 'mb-2';
         bar.parentNode.insertBefore(host, bar);
       }
-      const todaySpin = loadTodayLuckyDrawSpin();
-      if (!todaySpin) {
-        host.innerHTML = `<div onclick="openLuckyDrawModal()" class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-pink-100 border-2 border-amber-300 cursor-pointer hover:border-amber-500 shadow-xs transition"><div class="min-w-0"><p class="text-xs font-extrabold text-amber-900 truncate">🎡 ကံစမ်းမဲ လှည့်မည် (Delivery Free ပါသည်)</p><p class="text-[10px] text-pink-800 font-bold truncate">၂၀,၀၀၀ Ks အထက် Free Deli နှင့် လျှော့ဈေးများ • ဗလာမပါ</p></div><span class="bg-gradient-to-r from-pink-600 to-amber-500 text-white text-[11px] font-extrabold px-3 py-1 rounded-full shrink-0 shadow-sm">🎯 လှည့်မည်</span></div>`;
+      const spinState = loadTodayLuckyDrawSpin();
+      if (!spinState) {
+        host.innerHTML = `<div onclick="openLuckyDrawModal()" class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-amber-100 via-yellow-50 to-pink-100 border-2 border-amber-300 cursor-pointer hover:border-amber-500 shadow-xs transition"><div class="min-w-0"><p class="text-xs font-extrabold text-amber-900 truncate">🎡 ကံစမ်းမဲ လှည့်မည် (Delivery Free ပါသည်)</p><p class="text-[10px] text-pink-800 font-bold truncate">၇ ရက် ၁ ကြိမ် • ပေါက်ဆု Token ၃ ရက်အထိ သုံးနိုင်သည်</p></div><span class="bg-gradient-to-r from-pink-600 to-amber-500 text-white text-[11px] font-extrabold px-3 py-1 rounded-full shrink-0 shadow-sm">🎯 လှည့်မည်</span></div>`;
         return;
       }
-      const badge = todaySpin.used
-        ? `<span class="bg-gray-200 text-gray-700 text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0">သုံးပြီးပါပြီ</span>`
-        : `<span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0">ည ၁၂:၀၀ ထိ</span>`;
-      host.innerHTML = `<div onclick="openLuckyDrawModal()" class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-amber-50 border-2 border-emerald-300 cursor-pointer transition"><div class="min-w-0"><p class="text-[10px] font-extrabold text-emerald-700">🎉 ယနေ့ ကံစမ်းမဲ ရရှိထားသောဆု</p><p class="text-xs font-extrabold text-gray-900 truncate">${escapeHtml(todaySpin.prize.label)}</p></div>${badge}</div>`;
+      if (spinState.tokenActive && spinState.prize) {
+        const remTxt = formatLuckyDrawRemaining(spinState.tokenRemainMs);
+        host.innerHTML = `<div onclick="openLuckyDrawModal()" class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-amber-50 border-2 border-emerald-300 cursor-pointer transition"><div class="min-w-0"><p class="text-[10px] font-extrabold text-emerald-700">🎉 ရရှိထားသော ကံစမ်းမဲ Token (သက်တမ်းကျန်: ${escapeHtml(remTxt)})</p><p class="text-xs font-extrabold text-gray-900 truncate">${escapeHtml(spinState.prize.label)}</p></div><span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0">⏳ ${escapeHtml(formatLuckyDrawShortRemain(spinState.tokenRemainMs))}</span></div>`;
+        return;
+      }
+      const nextTxt = formatLuckyDrawRemaining(spinState.nextSpinRemainMs);
+      const topMsg = spinState.used ? '✅ ကံစမ်းမဲဆု Token အသုံးပြုပြီးပါပြီ' : '🎡 ကံစမ်းမဲ လှည့်ပြီးပါပြီ';
+      host.innerHTML = `<div onclick="openLuckyDrawModal()" class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gray-100 border border-gray-300 cursor-pointer transition"><div class="min-w-0"><p class="text-[10px] font-extrabold text-gray-700">${topMsg}</p><p class="text-xs font-extrabold text-gray-900 truncate">နောက်တစ်ကြိမ် လှည့်ရန် ${escapeHtml(nextTxt)} ကျန်သည်</p></div><span class="bg-gray-700 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0">🔒 ${escapeHtml(formatLuckyDrawShortRemain(spinState.nextSpinRemainMs))}</span></div>`;
     }
 
     function openLuckyDrawModal() {
@@ -3112,21 +3199,49 @@
     }
 
     function renderLuckyDrawModalState() {
-      const todaySpin = loadTodayLuckyDrawSpin();
+      const spinState = loadTodayLuckyDrawSpin();
       const spinBtn = document.getElementById('ld-spin-btn');
       const resBox = document.getElementById('ld-result-box');
       const resTitle = document.getElementById('ld-result-title');
       const resDesc = document.getElementById('ld-result-desc');
+      const cdBox = document.getElementById('ld-cooldown-box');
+      const cdTitle = document.getElementById('ld-cooldown-title');
+      const cdDesc = document.getElementById('ld-cooldown-desc');
       const disc = document.getElementById('ld-wheel-disc');
-      if (todaySpin) {
-        if (spinBtn) { spinBtn.disabled = true; spinBtn.classList.add('opacity-60', 'cursor-not-allowed'); spinBtn.innerHTML = `<span>✅</span><span>လှည့်ပြီး</span>`; }
-        if (disc && luckyDrawCurrentRotation === 0) disc.style.transform = `rotate(${todaySpin.prize.angle}deg)`;
-        if (resBox) resBox.classList.remove('hidden');
-        if (resTitle) resTitle.innerText = todaySpin.prize.label;
-        if (resDesc) resDesc.innerText = todaySpin.used ? 'ယနေ့အတွက် ကံစမ်းမဲဆုကို အော်ဒါတွင် အသုံးပြုပြီး ဖြစ်ပါသည်။ မနက်ဖြန် ထပ်မံကံစမ်းနိုင်ပါသည်။' : `${todaySpin.prize.desc} (ယနေ့ ည ၁၂:၀၀ မတိုင်မီ အကျုံးဝင်မည်)`;
-      } else {
+
+      if (!spinState) {
         if (spinBtn) { spinBtn.disabled = false; spinBtn.classList.remove('opacity-60', 'cursor-not-allowed'); spinBtn.innerHTML = `<span>🎯</span><span>လှည့်မည်</span>`; }
         if (resBox) resBox.classList.add('hidden');
+        if (cdBox) cdBox.classList.add('hidden');
+        return;
+      }
+
+      const nextTxt = formatLuckyDrawRemaining(spinState.nextSpinRemainMs);
+      if (spinBtn) {
+        spinBtn.disabled = true;
+        spinBtn.classList.add('opacity-60', 'cursor-not-allowed');
+        spinBtn.innerHTML = `<span>🔒</span><span class="text-[10px]">${escapeHtml(formatLuckyDrawShortRemain(spinState.nextSpinRemainMs))}</span>`;
+      }
+
+      if (spinState.tokenActive && spinState.prize) {
+        if (disc && luckyDrawCurrentRotation === 0) disc.style.transform = `rotate(${spinState.prize.angle}deg)`;
+        if (resBox) resBox.classList.remove('hidden');
+        if (cdBox) cdBox.classList.add('hidden');
+        if (resTitle) resTitle.innerText = spinState.prize.label;
+        if (resDesc) {
+          resDesc.innerText = `${spinState.prize.desc} (⏳ Token သက်တမ်းကျန်: ${formatLuckyDrawRemaining(spinState.tokenRemainMs)} • နောက်တစ်ကြိမ် လှည့်ရန်: ${nextTxt})`;
+        }
+      } else {
+        if (resBox) resBox.classList.add('hidden');
+        if (cdBox) cdBox.classList.remove('hidden');
+        if (cdTitle) {
+          cdTitle.innerText = spinState.used
+            ? '✅ ကံစမ်းမဲဆု Token ကို အသုံးပြုပြီးပါပြီ'
+            : '⏳ ကံစမ်းမဲ Token ၃ ရက်သက်တမ်း ပြည့်သွားပါပြီ';
+        }
+        if (cdDesc) {
+          cdDesc.innerText = `နောက်တစ်ကြိမ် ကံစမ်း Wheel ပြန်ဖွင့်ရန် (${nextTxt}) ကျန်ပါသေးသည်။`;
+        }
       }
     }
 
@@ -3144,21 +3259,30 @@
       if (disc) disc.style.transform = `rotate(${targetAngle}deg)`;
       setTimeout(() => {
         luckyDrawSpinning = false;
-        try { localStorage.setItem(LUCKY_DRAW_STORAGE_KEY, JSON.stringify({ dateKey: getYangonDateKey(), prizeId: chosen.id, used: false })); } catch (e) {}
+        const now = Date.now();
+        try {
+          localStorage.setItem(LUCKY_DRAW_STORAGE_KEY, JSON.stringify({
+            spunAtMs: now,
+            tokenExpiresAtMs: now + LUCKY_DRAW_TOKEN_TTL_MS,
+            nextSpinAtMs: now + LUCKY_DRAW_COOLDOWN_MS,
+            prizeId: chosen.id,
+            used: false
+          }));
+        } catch (e) {}
         renderLuckyDrawModalState();
         renderLuckyDrawBanner();
         updateCartLuckyDrawDisplay();
-        showBannerNoti('🎉 ကံစမ်းမဲ ပေါက်ပါပြီ!', `${chosen.label} ရရှိပါသည်။ ယနေ့ ည ၁၂:၀၀ မတိုင်မီ အသုံးပြုနိုင်ပါသည်။`);
+        showBannerNoti('🎉 ကံစမ်းမဲ ပေါက်ပါပြီ!', `${chosen.label} ရရှိပါသည်။ ၃ ရက်အတွင်း အသုံးပြုနိုင်ပါသည်။`);
       }, 4100);
     }
 
     function getActiveLuckyDrawDiscount(subtotal) {
       if (!isLuckyDrawFeatureEnabled()) return null;
       const spin = loadTodayLuckyDrawSpin();
-      if (!spin || spin.used) return null;
+      if (!spin || !spin.tokenActive || !spin.prize) return null;
       const sub = Number(subtotal) || 0;
       const eligible = sub >= (spin.prize.minOrder || 0);
-      return { prize: spin.prize, eligible, remaining: Math.max(0, (spin.prize.minOrder || 0) - sub), discountAmount: eligible ? spin.prize.discount : 0 };
+      return { prize: spin.prize, eligible, remaining: Math.max(0, (spin.prize.minOrder || 0) - sub), discountAmount: eligible ? spin.prize.discount : 0, tokenRemainMs: spin.tokenRemainMs };
     }
 
     function updateCartLuckyDrawDisplay() {
@@ -3168,28 +3292,32 @@
       if (!isLuckyDrawFeatureEnabled() || !Array.isArray(cart) || cart.length === 0) { if (box) box.remove(); return; }
       const subtotal = cart.reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.qty) || 0)), 0);
       const spin = loadTodayLuckyDrawSpin();
-      if (!box) { box = document.createElement('div'); box.id = 'cart-luckydraw-box'; panelCart.insertBefore(box, panelCart.firstChild); }
       const feeEl = document.getElementById('cart-delivery-fee-label');
       const grandEl = document.getElementById('cart-grandtotal');
       if (feeEl) feeEl.innerText = `${DELIVERY_FEE_FLAT.toLocaleString()} ကျပ်`;
       if (grandEl) grandEl.innerText = `${(subtotal + DELIVERY_FEE_FLAT).toLocaleString()} ကျပ်`;
+
       if (!spin) {
+        if (!box) { box = document.createElement('div'); box.id = 'cart-luckydraw-box'; panelCart.insertBefore(box, panelCart.firstChild); }
         box.innerHTML = `<div onclick="openLuckyDrawModal()" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 cursor-pointer"><span class="text-xs font-extrabold text-amber-900">🎡 ကံစမ်းမဲ လှည့်ပြီး Free Deli / လျှော့ဈေး ယူမည်</span><span class="bg-pink-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0">လှည့်မည်</span></div>`;
         return;
       }
-      if (spin.used) {
-        box.innerHTML = `<div class="p-2 rounded-xl bg-gray-100 border border-gray-200 text-[11px] font-bold text-gray-600">✅ ယနေ့ ကံစမ်းမဲဆု (${escapeHtml(spin.prize.shortLabel)}) ကို အသုံးပြုပြီးဖြစ်ပါသည်။</div>`;
+      if (!spin.tokenActive || !spin.prize) {
+        if (box) box.remove();
         return;
       }
+
+      if (!box) { box = document.createElement('div'); box.id = 'cart-luckydraw-box'; panelCart.insertBefore(box, panelCart.firstChild); }
       const info = getActiveLuckyDrawDiscount(subtotal);
+      const remTxt = formatLuckyDrawRemaining(spin.tokenRemainMs);
       if (info && info.eligible) {
         const effDeli = info.prize.type === 'delivery' ? Math.max(0, DELIVERY_FEE_FLAT - info.discountAmount) : DELIVERY_FEE_FLAT;
         const effGrand = info.prize.type === 'delivery' ? (subtotal + effDeli) : (Math.max(0, subtotal - info.discountAmount) + effDeli);
         if (feeEl) feeEl.innerText = info.prize.type === 'delivery' ? `${effDeli.toLocaleString()} ကျပ် (🎉 ${info.prize.shortLabel})` : `${DELIVERY_FEE_FLAT.toLocaleString()} ကျပ်`;
         if (grandEl) grandEl.innerText = info.prize.type === 'order' ? `${effGrand.toLocaleString()} ကျပ် (🎉 -${info.discountAmount.toLocaleString()} Ks)` : `${effGrand.toLocaleString()} ကျပ်`;
-        box.innerHTML = `<div class="p-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-xs space-y-0.5"><p class="font-extrabold text-emerald-800">🎉 ကံစမ်းမဲ အကျုံးဝင်ပါပြီ: ${escapeHtml(info.prize.label)}</p><p class="text-[11px] font-bold text-emerald-700">စုစုပေါင်းကျသင့်ငွေထဲမှ <span class="underline">${info.discountAmount.toLocaleString()} Ks</span> အလိုအလျောက် လျှော့တွက်ပေးထားပါသည်။</p></div>`;
+        box.innerHTML = `<div class="p-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-xs space-y-0.5"><p class="font-extrabold text-emerald-800">🎉 ကံစမ်းမဲ Token အကျုံးဝင်ပါပြီ: ${escapeHtml(info.prize.label)}</p><p class="text-[11px] font-bold text-emerald-700">စုစုပေါင်းကျသင့်ငွေထဲမှ <span class="underline">${info.discountAmount.toLocaleString()} Ks</span> အလိုအလျောက် လျှော့တွက်ပေးထားပါသည်။ (⏳ ကျန် ${escapeHtml(remTxt)})</p></div>`;
       } else if (info) {
-        box.innerHTML = `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs space-y-0.5"><p class="font-extrabold text-amber-900">🎁 ရရှိထားသောဆု: ${escapeHtml(info.prize.label)}</p><p class="text-[11px] font-bold text-pink-700">၂၀,၀၀၀ Ks ပြည့်ရန် <span class="underline">${info.remaining.toLocaleString()} Ks</span> ထပ်ထည့်ပါက Free / တစ်ဝက် သုံးခွင့်ရပါမည်။</p></div>`;
+        box.innerHTML = `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs space-y-0.5"><p class="font-extrabold text-amber-900">🎁 ရရှိထားသော Token: ${escapeHtml(info.prize.label)} (⏳ ကျန် ${escapeHtml(remTxt)})</p><p class="text-[11px] font-bold text-pink-700">၂၀,၀၀၀ Ks ပြည့်ရန် <span class="underline">${info.remaining.toLocaleString()} Ks</span> ထပ်ထည့်ပါက Free / တစ်ဝက် သုံးခွင့်ရပါမည်။</p></div>`;
       }
     }
 
@@ -3218,7 +3346,13 @@
                   init = { ...init, body: JSON.stringify(payload) };
                   const curSpin = loadTodayLuckyDrawSpin();
                   if (curSpin) {
-                    localStorage.setItem(LUCKY_DRAW_STORAGE_KEY, JSON.stringify({ dateKey: curSpin.dateKey, prizeId: curSpin.prize.id, used: true }));
+                    localStorage.setItem(LUCKY_DRAW_STORAGE_KEY, JSON.stringify({
+                      spunAtMs: curSpin.spunAtMs,
+                      tokenExpiresAtMs: curSpin.tokenExpiresAtMs,
+                      nextSpinAtMs: curSpin.nextSpinAtMs,
+                      prizeId: '',
+                      used: true
+                    }));
                     setTimeout(() => { renderLuckyDrawBanner(); updateCartLuckyDrawDisplay(); }, 300);
                   }
                 }
@@ -3239,6 +3373,17 @@
         if (m && !m.classList.contains('hidden')) closeLuckyDrawModal();
       };
       window.addEventListener('popstate', closeLDOnBack, true);
+      if (APP_ROLE !== 'admin') {
+        setInterval(() => {
+          if (!isLuckyDrawFeatureEnabled()) return;
+          renderLuckyDrawBanner();
+          updateCartLuckyDrawDisplay();
+          const ldModal = document.getElementById('lucky-draw-modal');
+          if (ldModal && !ldModal.classList.contains('hidden') && !luckyDrawSpinning) {
+            renderLuckyDrawModalState();
+          }
+        }, 60000);
+      }
     })();
 
     function _renderCategoryBarTailKeep() {
