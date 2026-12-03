@@ -393,6 +393,7 @@
               <p class="text-xs font-extrabold text-gray-900">📝 ပို့ဆောင်ရမည့် အချက်အလက် (COD)</p>
               <span id="co-autofill-badge" class="hidden text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">✅ အချက်အလက် Auto-Fill ပြီး</span>
             </div>
+            <p class="text-[11px] font-extrabold text-pink-700 bg-pink-50 border border-pink-200 rounded-xl px-3 py-1.5">📍 ရန်ကုန်မြို့တွင်းသာ အိမ်အရောက်ငွေချေ (COD) ပို့ဆောင်ပေးပါသည်</p>
             <input type="text" id="co-name" required placeholder="👤 ဝယ်ယူသူအမည်" class="w-full border-2 border-pink-100 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-pink-400">
             <input type="tel" id="co-phone" required onblur="lookupCustomerAutoFillByPhone()" placeholder="📞 ဖုန်းနံပါတ် (Viber သုံးသည့်နံပါတ်)" class="w-full border-2 border-pink-100 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-pink-400">
             <input type="text" id="co-map-query" required placeholder="🗺️ မြို့နယ်နှင့် လမ်းအမည် (ဥပမာ - လှိုင်မြို့နယ်၊ ပါရမီလမ်း)" class="w-full border-2 border-pink-100 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-pink-400">
@@ -8711,9 +8712,12 @@
         } catch (e) {}
         loadProductsFromCacheInstant();
         loadProducts(false);
-        loadCentralSettingsFromCloud(false);
+        // Boost ချိန် GAS မကျပ်စေရန် /api/products (Cloudflare Cache) ထဲက appSettings ကိုပဲ ယူသုံးပါမည်
+        // loadCentralSettingsFromCloud(false);
         refreshCustomerOrders(false);
 
+        // Boost ချိန် GAS မကျပ်စေရန် visit log ခဏပိတ်ထားသည် (ပြန်ဖွင့်လိုပါက /* နှင့် */ ကို ဖြုတ်ပါ)
+        /*
         if (!sessionStorage.getItem('mt_visit_logged')) {
           sessionStorage.setItem('mt_visit_logged', '1');
           fetch(APPS_SCRIPT_URL, {
@@ -8726,6 +8730,7 @@
             })
           }).catch(() => {});
         }
+        */
 
         setTimeout(() => {
           if ('Notification' in window && Notification.permission === 'granted') {
