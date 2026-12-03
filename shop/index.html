@@ -2536,12 +2536,16 @@
 
       const prodName = (document.getElementById('rs-name')?.value || '').trim();
       const category = document.getElementById('rs-category')?.value || '';
-      const firstPhoto = (Array.isArray(restockPhotos) && restockPhotos.length > 0) ? restockPhotos[0] : null;
-      const imageBase64 = (firstPhoto && firstPhoto.base64) ? firstPhoto.base64 : '';
-      const imageUrl = (!imageBase64 && firstPhoto && firstPhoto.url) ? firstPhoto.url : '';
+      const photoList = (Array.isArray(restockPhotos) ? restockPhotos : [])
+        .slice(0, MAX_RESTOCK_PHOTOS)
+        .map(p => ({
+          base64: (p && p.base64) ? p.base64 : '',
+          url: (p && !p.base64 && p.url) ? p.url : ''
+        }))
+        .filter(p => p.base64 || p.url);
 
-      if (!imageBase64 && !imageUrl && !prodName) {
-        alert('⚠️ AI ဖြင့် Description ရေးရန် ပစ္စည်းပုံ (အနည်းဆုံး ၁ ပုံ) ရွေးထည့်ပါ သို့မဟုတ် ပစ္စည်းအမည် အရင်ရိုက်ထည့်ပေးပါ။');
+      if (photoList.length === 0 && !prodName) {
+        alert('⚠️ AI ဖြင့် Description ရေးရန် ပစ္စည်းပုံ (၁ မှ ၃ ပုံ) ရွေးထည့်ပါ သို့မဟုတ် ပစ္စည်းအမည် အရင်ရိုက်ထည့်ပေးပါ။');
         return;
       }
 
@@ -2555,14 +2559,14 @@
       }
       if (statusEl) {
         statusEl.className = 'text-[11px] font-extrabold text-indigo-700 mt-1 leading-relaxed';
-        statusEl.innerText = imageBase64 || imageUrl
-          ? '🤖 ပစ္စည်းပုံနှင့် စာသားများကို AI ဖတ်ရှုပြီး Description ရေးပေးနေပါသည် (ခဏစောင့်ပါ)...'
+        statusEl.innerText = photoList.length > 0
+          ? `🤖 ပစ္စည်းပုံ (${photoList.length} ပုံ) နှင့် စာသားများကို AI ဖတ်ရှုပြီး Description ရေးပေးနေပါသည် (ခဏစောင့်ပါ)...`
           : '🤖 ပစ္စည်းအမည်မှ Description ရေးပေးနေပါသည် (ခဏစောင့်ပါ)...';
         statusEl.classList.remove('hidden');
       }
 
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), 30000) : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 40000) : null;
 
       try {
         const res = await fetch(APPS_SCRIPT_URL, {
@@ -2575,8 +2579,9 @@
             pin: saved.pin,
             productName: prodName,
             category: category,
-            imageBase64: imageBase64,
-            imageUrl: imageUrl
+            photoList: photoList,
+            imageBase64: photoList[0] ? photoList[0].base64 : '',
+            imageUrl: photoList[0] ? photoList[0].url : ''
           })
         });
         if (timeoutId) clearTimeout(timeoutId);
