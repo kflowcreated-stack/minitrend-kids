@@ -195,11 +195,16 @@
           </button>
         </div>
       </div>
+      <div class="max-w-5xl mx-auto px-3 pb-2 flex items-center gap-1.5">
+        <input type="text" id="product-search" oninput="renderProductsGrid()" placeholder="🔍 ပစ္စည်းအမည် ရှာဖွေရန်..." class="flex-1 min-w-0 bg-gray-100/90 border border-pink-100 rounded-xl px-3 py-1.5 text-base focus:outline-none focus:bg-white focus:border-pink-400">
+        <button type="button" id="kid-profile-header-btn" onclick="openKidProfileModal()" class="shrink-0 bg-gradient-to-r from-pink-50 to-purple-50 hover:from-pink-100 hover:to-purple-100 border border-pink-300 text-pink-800 rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-extrabold flex items-center gap-1 shadow-xs max-w-[148px] sm:max-w-[205px] transition">
+          <span class="truncate">👶 ကလေး Profile</span>
+        </button>
+      </div>
     </div>
 
-    <div class="bg-white/95 border-b border-pink-100 pt-[60px] sm:pt-[64px]">
+    <div class="bg-white/95 border-b border-pink-100 pt-[108px] sm:pt-[114px]">
       <div class="max-w-5xl mx-auto px-3.5 pb-2.5 space-y-2">
-        <input type="text" id="product-search" oninput="renderProductsGrid()" placeholder="🔍 ပစ္စည်းအမည် ရှာဖွေရန်..." class="w-full bg-gray-100/90 border border-pink-100 rounded-xl px-3.5 py-2 text-base focus:outline-none focus:bg-white focus:border-pink-400">
         <div id="category-bar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
         <div id="sub-filter-bar" class="hidden pt-1 space-y-1.5"></div>
       </div>
@@ -2620,6 +2625,53 @@
       if (lastCalculatedSizeIdx >= 0) renderSizeCalcMatchedProducts(lastCalculatedSizeIdx);
     }
 
+    function isProductSuitableForChildAge(p, sizeIdx, isNewbornMode = false) {
+      if (!p || !p.name) return false;
+      const cat = p.category || '';
+      const newbornIdx = Math.max(0, SIZE_LABELS.findIndex(s => s.includes('၀ - ၆')));
+      const effIdx = isNewbornMode ? newbornIdx : sizeIdx;
+      const ageRank = SIZE_DISPLAY_ORDER.indexOf(effIdx);
+
+      if (AGE_REQUIRED_CATS.includes(cat)) {
+        return effIdx >= 0 && (p.prices[effIdx] || 0) > 0 && (p.stocks[effIdx] || 0) > 0;
+      }
+
+      if ((p.totalStock || 0) <= 0) return false;
+      const nameLower = (p.name || '').toLowerCase();
+
+      if (cat === 'ဒိုင်ဘာ နှင့် တစ်ရှူး') {
+        const isWipeOrTissue = /wipe|tissue|တစ်ရှူး|sheet/i.test(nameLower);
+        if (isWipeOrTissue) return true;
+        if (ageRank <= 0) return !/\b(2xl|xxl|3xl|xxxl)\b/i.test(nameLower);
+        if (ageRank === 1) return !/\b(3xl|xxxl)\b/i.test(nameLower);
+        if (ageRank === 2 || ageRank === 3) return !/\bnb\b|newborn|မွေးကင်းစ/i.test(nameLower);
+        return false;
+      }
+
+      if (cat === 'Baby Kits') {
+        if (ageRank >= 4 && /နို့ဘူး|ချိုလိမ်|nipple|pacifier|newborn|မွေးကင်းစ/i.test(nameLower)) return false;
+        return true;
+      }
+
+      if (cat === 'အနှီး' || cat === 'ကုတင်၊ ပုခက်') {
+        return ageRank <= 1;
+      }
+
+      if (cat === 'လက်အိတ်၊ ခြေအိတ်') {
+        const hasSpecificSizes = SIZE_DISPLAY_ORDER.some(i => i !== 0 && ((p.prices[i] || 0) > 0 || (p.stocks[i] || 0) > 0));
+        if (hasSpecificSizes && effIdx >= 0) {
+          return (p.prices[effIdx] || 0) > 0 && (p.stocks[effIdx] || 0) > 0;
+        }
+        return true;
+      }
+
+      if (cat === 'သင်ကြားရေး' || cat === 'ကစားစရာ') {
+        return ageRank >= 1;
+      }
+
+      return false;
+    }
+
     function renderSizeCalcMatchedProducts(sizeIdx) {
       const sec = document.getElementById('sc-products-section');
       const countEl = document.getElementById('sc-products-count');
@@ -2627,22 +2679,23 @@
       const gridEl = document.getElementById('sc-products-grid');
       if (!sec || !gridEl) return;
 
-      const allMatched = getCustomerBuyBoxProducts(sizeIdx).filter(p =>
-        AGE_REQUIRED_CATS.includes(p.category) &&
-        (p.prices[sizeIdx] || 0) > 0 &&
-        (p.stocks[sizeIdx] || 0) > 0
-      );
+      const allMatched = getCustomerBuyBoxProducts(sizeIdx)
+        .filter(p => isProductSuitableForChildAge(p, sizeIdx, false))
+        .sort((a, b) => (AGE_REQUIRED_CATS.includes(a.category) ? 0 : 1) - (AGE_REQUIRED_CATS.includes(b.category) ? 0 : 1));
 
       sec.classList.remove('hidden');
       if (countEl) countEl.innerText = `${allMatched.length} မျိုး`;
 
       if (allMatched.length === 0) {
         if (pillsEl) pillsEl.innerHTML = '';
-        gridEl.innerHTML = `<div class="col-span-2 bg-gray-50 border border-gray-200 rounded-xl p-5 text-center text-xs text-gray-500 font-bold">လက်ရှိ "${escapeHtml(SIZE_LABELS[sizeIdx])}" Size တွင် လက်ကျန်ရှိသော ပစ္စည်း မတွေ့ရှိသေးပါ။</div>`;
+        gridEl.innerHTML = `<div class="col-span-2 bg-gray-50 border border-gray-200 rounded-xl p-5 text-center text-xs text-gray-500 font-bold">လက်ရှိ "${escapeHtml(SIZE_LABELS[sizeIdx])}" အရွယ်နှင့် ကိုက်ညီသော ပစ္စည်း မတွေ့ရှိသေးပါ။</div>`;
         return;
       }
 
-      const availCats = ['အားလုံး', ...AGE_REQUIRED_CATS.filter(c => allMatched.some(p => p.category === c))];
+      const orderedCats = CATEGORY_LIST.filter(c => !['အားလုံး', '🏷️ Promotion', '🔥 Trending'].includes(c));
+      const availCats = ['အားလုံး', ...orderedCats.filter(c => allMatched.some(p => p.category === c))];
+      if (!availCats.includes(scSelectedCat)) scSelectedCat = 'အားလုံး';
+
       if (pillsEl) {
         pillsEl.innerHTML = availCats.length > 2
           ? availCats.map(c => {
@@ -2657,15 +2710,18 @@
         : allMatched.filter(p => p.category === scSelectedCat);
 
       gridEl.innerHTML = visibleList.map(p => {
+        const isAgeCat = AGE_REQUIRED_CATS.includes(p.category);
+        const useSizeIdx = isAgeCat ? sizeIdx : -1;
         const imgUrl = getSizedImageUrl((p.colors[0] && p.colors[0].image) ? p.colors[0].image : './icon.png?v=3', 400);
-        const prInfo = getEffectivePricing(p, sizeIdx);
+        const prInfo = getEffectivePricing(p, useSizeIdx);
         const exactPrice = prInfo.salePrice || p.minPrice;
+        const topBadge = isAgeCat ? SIZE_LABELS[sizeIdx] : p.category;
 
         return `
-          <div onclick="openProductFromSizeCalc(${p.id}, ${sizeIdx})" class="bg-white rounded-2xl border-2 border-purple-100 hover:border-pink-400 shadow-sm overflow-hidden cursor-pointer transition flex flex-col">
+          <div onclick="openProductFromSizeCalc(${p.id}, ${useSizeIdx})" class="bg-white rounded-2xl border-2 border-purple-100 hover:border-pink-400 shadow-sm overflow-hidden cursor-pointer transition flex flex-col">
             <div class="relative aspect-square bg-white">
               <img src="${escapeHtml(imgUrl)}" loading="lazy" alt="${escapeHtml(p.name)}" class="w-full h-full object-contain p-1">
-              <span class="absolute top-1.5 left-1.5 bg-purple-600/90 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">${escapeHtml(SIZE_LABELS[sizeIdx])}</span>
+              <span class="absolute top-1.5 left-1.5 bg-purple-600/90 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">${escapeHtml(topBadge)}</span>
               <span class="absolute bottom-1.5 left-1.5 bg-emerald-600/90 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">✅ မှာယူနိုင်ပါသည်</span>
             </div>
             <div class="p-2 flex-1 flex flex-col justify-between">
@@ -2955,33 +3011,41 @@
       renderProductsGrid();
     }
 
+    const ALL_SIZES_DROPDOWN_CATS = [
+      'အားလုံး', 'ဝမ်းဆက်', 'နွေရာသီဝတ်', 'အင်္ကျီ', 'ဘောင်းဘီ',
+      'ဦးထုတ်', 'ဖိနပ်', 'လက်အိတ်၊ ခြေအိတ်'
+    ];
+
     function renderSubFilterBar() {
+      if (typeof renderKidProfileBanner === 'function') renderKidProfileBanner();
       const bar = document.getElementById('sub-filter-bar');
       if (!bar) return;
 
-      if (selectedCategory === 'အားလုံး') {
-        bar.classList.add('hidden');
-        bar.innerHTML = '';
-        return;
-      }
-
+      const isAllSizesCat = ALL_SIZES_DROPDOWN_CATS.includes(selectedCategory);
       const catProds = getProductsInSelectedCategory();
       const brandSet = new Set();
       const sizeSet = new Set();
 
-      catProds.forEach(p => {
-        const b = extractProductBrand(p);
-        if (b) brandSet.add(b);
-        extractProductSubSizes(p).forEach(s => sizeSet.add(s));
-      });
+      if (selectedCategory !== 'အားလုံး') {
+        catProds.forEach(p => {
+          const b = extractProductBrand(p);
+          if (b) brandSet.add(b);
+          if (!isAllSizesCat) extractProductSubSizes(p).forEach(s => sizeSet.add(s));
+        });
+      }
 
       const brands = Array.from(brandSet).sort((a, b) => a.localeCompare(b));
-      const sizeOrder = ['NB', 'S', 'M', 'L', 'XL', 'XXL / 2XL', 'XXXL', 'တစ်ရှူး (Wipes)', ...SIZE_DISPLAY_ORDER.map(i => SIZE_LABELS[i])];
-      const sizes = Array.from(sizeSet).sort((a, b) => {
-        const ia = sizeOrder.indexOf(a);
-        const ib = sizeOrder.indexOf(b);
-        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
-      });
+      let sizes = [];
+      if (isAllSizesCat) {
+        sizes = SIZE_DISPLAY_ORDER.map(i => SIZE_LABELS[i]);
+      } else {
+        const sizeOrder = ['NB', 'S', 'M', 'L', 'XL', 'XXL / 2XL', 'XXXL', 'တစ်ရှူး (Wipes)', ...SIZE_DISPLAY_ORDER.map(i => SIZE_LABELS[i])];
+        sizes = Array.from(sizeSet).sort((a, b) => {
+          const ia = sizeOrder.indexOf(a);
+          const ib = sizeOrder.indexOf(b);
+          return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        });
+      }
 
       if (brands.length === 0 && sizes.length === 0) {
         bar.classList.add('hidden');
@@ -2998,9 +3062,10 @@
            </button>`
         : '';
 
+      const sizeBtnLabel = isAllSizesCat ? 'Size ရွေးမည်' : 'Size';
       const sizeBtnHtml = sizes.length > 0
         ? `<button type="button" onclick="toggleSubFilterMenu('size')" class="${selectedSubSize !== 'ALL' || openSubFilterDropdown === 'size' ? 'bg-purple-600 text-white border-purple-600 shadow-sm' : 'bg-white text-gray-800 border-purple-200 hover:bg-purple-50'} border px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1 shrink-0 transition">
-             📏 <span>${selectedSubSize === 'ALL' ? 'Size' : escapeHtml(selectedSubSize)}</span> <span>${openSubFilterDropdown === 'size' ? '▴' : '▾'}</span>
+             📏 <span>${selectedSubSize === 'ALL' ? sizeBtnLabel : escapeHtml(selectedSubSize)}</span> <span>${openSubFilterDropdown === 'size' ? '▴' : '▾'}</span>
            </button>`
         : '';
 
@@ -3470,59 +3535,32 @@
     function getKidProfileMatchedProducts(prof) {
       const info = getKidProfileDisplayInfo(prof);
       const all = getCustomerBuyBoxProducts(info.effectiveSizeIdx);
-      return all.filter(p => {
-        if (AGE_REQUIRED_CATS.includes(p.category)) {
-          return (p.prices[info.effectiveSizeIdx] || 0) > 0 && (p.stocks[info.effectiveSizeIdx] || 0) > 0;
-        }
-        if (info.isNewborn) {
-          const text = `${p.category || ''} ${p.name || ''}`;
-          return (p.totalStock || 0) > 0 && /diaper|wipe|newborn|nb|မွေးကင်းစ|ဒိုက်ပါ|တစ်ရှူး/i.test(text);
-        }
-        return false;
-      });
+      return all
+        .filter(p => isProductSuitableForChildAge(p, info.effectiveSizeIdx, info.isNewborn))
+        .sort((a, b) => (AGE_REQUIRED_CATS.includes(a.category) ? 0 : 1) - (AGE_REQUIRED_CATS.includes(b.category) ? 0 : 1));
     }
 
     function renderKidProfileBanner() {
-      const bar = document.getElementById('category-bar');
-      if (!bar || !bar.parentNode) return;
-      let host = document.getElementById('kid-profile-banner-host');
-      if (!host) {
-        host = document.createElement('div');
-        host.id = 'kid-profile-banner-host';
-        host.className = 'mb-2';
-        bar.parentNode.insertBefore(host, bar);
-      }
+      const oldHost = document.getElementById('kid-profile-banner-host');
+      if (oldHost) oldHost.remove();
+
+      const btn = document.getElementById('kid-profile-header-btn');
+      if (!btn) return;
+
       const saved = loadKidProfile();
       if (!saved) {
-        host.innerHTML = `
-          <div onclick="openKidProfileModal()" class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-pink-50 via-rose-50 to-purple-50 border border-pink-200 cursor-pointer hover:border-pink-400 transition">
-            <div class="min-w-0">
-              <p class="text-xs font-extrabold text-pink-800 truncate">👶 သားလေး / သမီးလေး Profile ထည့်မည်</p>
-              <p class="text-[10px] text-gray-600 font-bold truncate">မွေးကင်းစ (နာမည်မပေးရသေး) မှ ၉ နှစ်အထိ ကွက်တိ Size စစ်ကြည့်ရန်</p>
-            </div>
-            <span class="bg-pink-600 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-full shrink-0 shadow-sm">+ ထည့်မည်</span>
-          </div>
-        `;
+        btn.className = 'shrink-0 bg-gradient-to-r from-pink-50 to-purple-50 hover:from-pink-100 hover:to-purple-100 border border-pink-300 text-pink-800 rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-extrabold flex items-center gap-1 shadow-xs max-w-[148px] sm:max-w-[205px] transition';
+        btn.innerHTML = `<span class="truncate">👶 ကလေး Profile</span>`;
         return;
       }
+
       const info = getKidProfileDisplayInfo(saved);
       const matched = getKidProfileMatchedProducts(saved);
-      host.innerHTML = `
-        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-pink-100/80 via-rose-50 to-purple-100/70 border-2 border-pink-300 shadow-xs">
-          <div onclick="openKidProfileModal()" class="min-w-0 flex-1 cursor-pointer">
-            <p class="text-[10px] font-extrabold text-pink-700">မင်္ဂလာပါ မေမေ! 💖</p>
-            <p class="text-xs font-extrabold text-gray-900 truncate">${escapeHtml(info.titleText)} <span class="text-pink-700">(${escapeHtml(info.ageText)})</span></p>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="openKidProfileModal()" class="bg-pink-600 hover:bg-pink-700 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm">
-              👀 ကွက်တိ (${matched.length})
-            </button>
-            <button type="button" onclick="openKidProfileModal()" class="bg-white hover:bg-pink-50 text-gray-700 border border-pink-200 text-[11px] font-extrabold px-2 py-1 rounded-full">
-              ✏️
-            </button>
-          </div>
-        </div>
-      `;
+      const icon = saved.ageMode === 'newborn_soon' ? '🤰' : (saved.gender === 'boy' ? '👦' : (saved.gender === 'girl' ? '👧' : '👶'));
+      const shortLbl = (saved.name || '').trim() || info.ageText;
+
+      btn.className = 'shrink-0 bg-gradient-to-r from-pink-600 to-rose-500 hover:from-pink-700 hover:to-rose-600 border border-pink-600 text-white rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-extrabold flex items-center gap-1 shadow-sm max-w-[156px] sm:max-w-[220px] transition';
+      btn.innerHTML = `<span class="truncate">${icon} ${escapeHtml(shortLbl)}</span><span class="bg-white/25 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full shrink-0">${matched.length}</span>`;
     }
 
     function openKidProfileModal() {
@@ -3645,9 +3683,8 @@
       if (titleEl) titleEl.innerText = `${info.titleText} (${info.ageText}) အတွက်`;
       if (countEl) countEl.innerText = `${matched.length} မျိုး`;
 
-      const tabs = info.isNewborn
-        ? ['အားလုံး', 'ဝမ်းဆက်', 'ဦးထုတ်', 'မွေးကင်းစ အသုံးအဆောင်']
-        : ['အားလုံး', 'ဝမ်းဆက်', 'အင်္ကျီ', 'ဘောင်းဘီ', 'ဖိနပ်', 'ဦးထုတ်'];
+      const orderedCats = CATEGORY_LIST.filter(c => !['အားလုံး', '🏷️ Promotion', '🔥 Trending'].includes(c));
+      const tabs = ['အားလုံး', ...orderedCats.filter(c => matched.some(p => p.category === c))];
       if (!tabs.includes(kidProfileFilterTab)) kidProfileFilterTab = 'အားလုံး';
 
       const tabBar = document.getElementById('kp-filter-tabs');
@@ -3658,11 +3695,7 @@
         }).join('');
       }
 
-      const filtered = matched.filter(p => {
-        if (kidProfileFilterTab === 'အားလုံး') return true;
-        if (kidProfileFilterTab === 'မွေးကင်းစ အသုံးအဆောင်') return !AGE_REQUIRED_CATS.includes(p.category);
-        return p.category === kidProfileFilterTab;
-      });
+      const filtered = matched.filter(p => kidProfileFilterTab === 'အားလုံး' || p.category === kidProfileFilterTab);
 
       const grid = document.getElementById('kp-matched-grid');
       if (!grid) return;
@@ -3683,7 +3716,8 @@
             <div class="aspect-square rounded-xl bg-white overflow-hidden border border-gray-100">
               <img src="${escapeHtml(thumbUrl)}" loading="lazy" alt="${escapeHtml(p.name)}" class="w-full h-full object-contain p-1">
             </div>
-            <p class="text-[11px] font-extrabold text-gray-900 line-clamp-2 mt-1.5 leading-snug">${escapeHtml(p.name)}</p>
+            <p class="text-[9px] font-bold text-pink-500 mt-1">${escapeHtml(p.category)}</p>
+            <p class="text-[11px] font-extrabold text-gray-900 line-clamp-2 mt-0.5 leading-snug">${escapeHtml(p.name)}</p>
             <div class="mt-auto pt-1 flex items-center justify-between gap-1">
               <span class="text-xs font-extrabold text-pink-600">${price.toLocaleString()} Ks</span>
               <span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">ကျန် ${stk}</span>
@@ -3708,14 +3742,21 @@
       const grid = document.getElementById('products-grid');
       if (!grid) return;
       const q = (document.getElementById('product-search')?.value || '').trim().toLowerCase();
+      const selectedAgeSizeIdx = SIZE_LABELS.indexOf(selectedSubSize);
 
-      const filtered = getCustomerBuyBoxProducts(-1).filter(p => {
+      const filtered = getCustomerBuyBoxProducts(selectedAgeSizeIdx >= 0 ? selectedAgeSizeIdx : -1).filter(p => {
         const prInfo = getEffectivePricing(p, -1);
         if (selectedCategory === '🏷️ Promotion' && !prInfo.isPromo) return false;
         else if (selectedCategory === '🔥 Trending' && !p.trending) return false;
         else if (selectedCategory !== 'အားလုံး' && selectedCategory !== '🏷️ Promotion' && selectedCategory !== '🔥 Trending' && p.category !== selectedCategory) return false;
         if (selectedSubBrand !== 'ALL' && extractProductBrand(p) !== selectedSubBrand) return false;
-        if (selectedSubSize !== 'ALL' && !extractProductSubSizes(p).includes(selectedSubSize)) return false;
+        if (selectedSubSize !== 'ALL') {
+          if (selectedAgeSizeIdx >= 0) {
+            if (!isProductSuitableForChildAge(p, selectedAgeSizeIdx, false)) return false;
+          } else if (!extractProductSubSizes(p).includes(selectedSubSize)) {
+            return false;
+          }
+        }
         if (q && !p.name.toLowerCase().includes(q) && !p.category.toLowerCase().includes(q)) return false;
         return true;
       });
