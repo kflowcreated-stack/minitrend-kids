@@ -79,6 +79,9 @@
       font-size: 16px !important;
       touch-action: manipulation;
     }
+    @media (min-width: 768px) {
+      .adm-ord-select { font-size: 13px !important; }
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @keyframes slideDownNoti {
@@ -6941,9 +6944,18 @@
       window.__adminPreviewMap = {};
       const ordersEl = document.getElementById('adm-orders-list');
 
+      ordersEl.className = 'space-y-1.5';
       if (filteredOrders.length === 0) {
         ordersEl.innerHTML = `<div class="bg-white rounded-2xl border p-8 text-center text-xs text-gray-400">ဤစစ်ထုတ်မှုတွင် အော်ဒါ မရှိသေးပါ။</div>`;
       } else {
+        const formatShortOrdTime = (dtStr) => {
+          const m = (dtStr || '').toString().trim().match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?/i);
+          if (!m) return dtStr || '';
+          const mos = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          const moName = mos[Math.max(0, Math.min(11, parseInt(m[2], 10) - 1))];
+          return `${parseInt(m[3], 10)} ${moName}, ${parseInt(m[4], 10)}:${m[5]}${m[6] ? m[6].toUpperCase() : ''}`;
+        };
+
         ordersEl.innerHTML = filteredOrders.map(o => {
           const items = parseOrderItemsForAdmin(o);
           const hasPartner = items.some(it => it.shopId !== 'OWN');
@@ -6959,36 +6971,61 @@
             ? 'border-red-500 bg-red-50/40'
             : (isCodWait ? 'border-emerald-500 bg-emerald-50/40' : (isShopPacked && !adminPickupConfirmed ? 'border-blue-400 bg-blue-50/20' : 'border-pink-200 bg-white'));
 
+          const stCur = (o.status || '').trim();
+          const pStCur = (o.pickupStatus || '').trim();
+          const isDelivDone = (stCur === 'ပို့ပြီး');
+          const isOnWayCur = (stCur === 'ပို့ဆောင်နေပြီ');
+          const isPuGoingCur = (pStCur === 'ဆိုင်သို့ သွားနေပါသည်');
+
+          const dotSteps = hasPartner
+            ? [
+                { l: 'အော်ဒါအသစ်', s: 'done' },
+                { l: 'ထုပ်ပြီး', s: (isPuGoingCur || isPickupDone || isOnWayCur || isCodWait || isDelivDone) ? 'done' : (isShopPacked ? 'active' : 'pending') },
+                { l: 'Pickup သွားနေ', s: (isPickupDone || isOnWayCur || isCodWait || isDelivDone) ? 'done' : (isPuGoingCur ? 'active' : 'pending') },
+                { l: 'ကောက်ပြီး', s: (isOnWayCur || isCodWait || isDelivDone) ? 'done' : (isPickupDone ? 'active' : 'pending') },
+                { l: 'Delivery ပို့နေ', s: (isCodWait || isDelivDone) ? 'done' : (isOnWayCur ? 'active' : 'pending') },
+                { l: 'COD Confirm', s: isDelivDone ? 'done' : (isCodWait ? 'active' : 'pending') }
+              ]
+            : [
+                { l: 'အော်ဒါအသစ်', s: 'done' },
+                { l: 'Delivery ပေးပြီး', s: (isOnWayCur || isCodWait || isDelivDone) ? 'done' : (o.riderId ? 'active' : 'pending') },
+                { l: 'Delivery ပို့နေ', s: (isCodWait || isDelivDone) ? 'done' : (isOnWayCur ? 'active' : 'pending') },
+                { l: 'COD Confirm', s: isDelivDone ? 'done' : (isCodWait ? 'active' : 'pending') }
+              ];
+          const activeStepObj = dotSteps.find(x => x.s === 'active') || dotSteps.slice().reverse().find(x => x.s === 'done') || dotSteps[0];
+          const dotTooltip = dotSteps.map((x, idx) => `${idx + 1}. ${x.l}`).join(' → ');
+          const processDotsHtml = `<span title="${escapeHtml(dotTooltip)}" class="inline-flex items-center gap-1 bg-white border border-gray-300 rounded-full px-2 py-0.5 text-[11px] sm:text-xs font-extrabold shrink-0">${dotSteps.map(x => `<span class="w-2 h-2 rounded-full ${x.s === 'done' ? 'bg-emerald-500' : (x.s === 'active' ? 'bg-amber-500 ring-2 ring-amber-200 animate-pulse' : 'bg-gray-300')}"></span>`).join('')}<span class="ml-0.5 ${activeStepObj.s === 'active' ? 'text-amber-700' : 'text-emerald-700'}">${escapeHtml(activeStepObj.l)}</span></span>`;
+
           const sch = getOrder3DayScheduleInfo(o);
           let compactSchBadge = '';
-          if (o.status === 'ပို့ဆောင်နေပြီ' || o.status === 'COD ငွေပေးချေပြီး') {
-            compactSchBadge = `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded text-[9px] font-extrabold">🚚 Day ${Math.max(1, sch.dayDiff + 1)}</span>`;
+          if (isOnWayCur || isCodWait) {
+            compactSchBadge = `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded text-[11px] font-extrabold shrink-0">🚚 D${Math.max(1, sch.dayDiff + 1)}</span>`;
           } else if (hasPartner && !isPickupDone) {
             const puTxt = sch.dayDiff <= 0
-              ? `⏳ PU: ${sch.pickupDateStr} 10:30AM`
-              : (sch.nowMmMins < 630 ? '⏳ ယနေ့ 10:30AM PU' : (sch.nowMmMins >= sch.endMins ? '🌙 10:30AM PU' : `📦 PU: ${sch.pickupDateStr}`));
-            compactSchBadge = `<span class="bg-indigo-50 text-indigo-800 border border-indigo-200 px-1.5 py-0.5 rounded text-[9px] font-extrabold">${puTxt} • 🚚 ${sch.deliveryDateStr}</span>`;
+              ? `⏳ PU ${sch.pickupDateStr}`
+              : (sch.nowMmMins < 630 ? '⏳ 10:30AM PU' : (sch.nowMmMins >= sch.endMins ? '🌙 10:30AM PU' : `📦 PU ${sch.pickupDateStr}`));
+            compactSchBadge = `<span class="bg-indigo-50 text-indigo-800 border border-indigo-200 px-1.5 py-0.5 rounded text-[11px] font-extrabold shrink-0">${puTxt}</span>`;
           } else {
             compactSchBadge = sch.canAutoDeliveryNow
-              ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-1.5 py-0.5 rounded text-[9px] font-extrabold">🚚 ယနေ့ပို့ရန် (${sch.deliveryDateStr})</span>`
-              : `<span class="bg-blue-50 text-blue-800 border border-blue-200 px-1.5 py-0.5 rounded text-[9px] font-extrabold">✅ Hub အသင့် (${sch.deliveryDateStr} • Day 3)</span>`;
+              ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-1.5 py-0.5 rounded text-[11px] font-extrabold shrink-0">🚚 ယနေ့ပို့ (${sch.deliveryDateStr})</span>`
+              : `<span class="bg-blue-50 text-blue-800 border border-blue-200 px-1.5 py-0.5 rounded text-[11px] font-extrabold shrink-0">✅ Hub (${sch.deliveryDateStr})</span>`;
           }
           const inlineAutoHtml = buildInlineAutoCountdownInner(o.orderId);
 
           const cancelReqBanner = isCancelReq
-            ? `<div class="bg-red-600 text-white rounded-lg px-2 py-1 flex flex-wrap justify-between items-center gap-1.5 text-[11px] font-extrabold">
+            ? `<div class="bg-red-600 text-white rounded-lg px-2.5 py-1 flex flex-wrap justify-between items-center gap-1.5 text-xs font-extrabold">
                  <span>⚠️ ဝယ်သူ Cancel: ${escapeHtml((o.shopMeta && o.shopMeta.cancelRequestReason) || 'Cancel')}</span>
-                 <button type="button" onclick="adminConfirmCancel('${o.orderId}', ${hasPartner}, this)" class="bg-white text-red-700 px-2 py-0.5 rounded-md text-[10px] font-extrabold">❌ Cancel Confirm</button>
+                 <button type="button" onclick="adminConfirmCancel('${o.orderId}', ${hasPartner}, this)" class="bg-white text-red-700 px-2.5 py-0.5 rounded-md text-xs font-extrabold">❌ Cancel Confirm</button>
                </div>`
             : (isNoAns
-              ? `<div class="bg-orange-500 text-white rounded-lg px-2 py-1 flex flex-wrap justify-between items-center gap-1.5 text-[11px] font-extrabold">
+              ? `<div class="bg-orange-500 text-white rounded-lg px-2.5 py-1 flex flex-wrap justify-between items-center gap-1.5 text-xs font-extrabold">
                    <span>📞 ဝယ်သူ ဖုန်းမကိုင်ပါ</span>
-                   <button type="button" onclick="adminConfirmCancel('${o.orderId}', ${hasPartner}, this)" class="bg-white text-orange-800 px-2 py-0.5 rounded-md text-[10px] font-extrabold">❌ Cancel Confirm</button>
+                   <button type="button" onclick="adminConfirmCancel('${o.orderId}', ${hasPartner}, this)" class="bg-white text-orange-800 px-2.5 py-0.5 rounded-md text-xs font-extrabold">❌ Cancel Confirm</button>
                  </div>`
               : '');
 
           const rejectBadge = Number(o.codRejectCount || 0) > 0
-            ? `<div class="bg-red-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-lg">⚠️ ယခင် COD ငြင်းဖူးသူ (${o.codRejectCount} ကြိမ်)</div>`
+            ? `<div class="bg-red-600 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">⚠️ ယခင် COD ငြင်းဖူးသူ (${o.codRejectCount} ကြိမ်)</div>`
             : '';
 
           const itemsHtml = items.map((it, idx) => {
@@ -6998,26 +7035,26 @@
 
             const isPartnerItem = it.shopId !== 'OWN';
             const shopTag = isPartnerItem
-              ? `<span class="bg-amber-100 text-amber-900 px-1.5 py-0.2 rounded text-[9px] font-extrabold">🏪 ${escapeHtml(it.shopId)}</span>`
-              : `<span class="bg-blue-100 text-blue-800 px-1.5 py-0.2 rounded text-[9px] font-extrabold">🏠 OWN</span>`;
+              ? `<span class="bg-amber-100 text-amber-900 px-1.5 py-0.2 rounded text-[11px] font-extrabold shrink-0">🏪 ${escapeHtml(it.shopId)}</span>`
+              : `<span class="bg-blue-100 text-blue-800 px-1.5 py-0.2 rounded text-[11px] font-extrabold shrink-0">🏠 OWN</span>`;
 
             const thumb = it.image
               ? `<button type="button" onclick="openAdminItemPreview('${chkKey}')" class="w-8 h-8 rounded-md overflow-hidden border border-pink-200 shrink-0 bg-white"><img src="${escapeHtml(it.image)}" class="w-full h-full object-cover object-top"></button>`
-              : `<div class="w-8 h-8 rounded-md border bg-gray-100 flex items-center justify-center text-[8px] text-gray-400 shrink-0">ပုံမရှိ</div>`;
+              : `<div class="w-8 h-8 rounded-md border bg-gray-100 flex items-center justify-center text-[9px] text-gray-400 shrink-0">ပုံမရှိ</div>`;
 
             const isItemSaleOff = isProductDisabledByAdmin(it.name, it.shopId);
             return `
-              <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg border ${isChecked ? 'bg-emerald-50 border-emerald-300' : 'bg-gray-50 border-gray-200'}">
-                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="togglePackingCheck('${chkKey}')" class="w-3.5 h-3.5 accent-emerald-600 shrink-0">
+              <div class="flex items-center gap-1.5 ${idx > 0 ? 'pt-1 mt-1 border-t border-gray-100' : ''} ${isChecked ? 'bg-emerald-50/70 rounded-md px-1' : ''}">
+                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="togglePackingCheck('${chkKey}')" class="w-4 h-4 accent-emerald-600 shrink-0">
                 ${thumb}
-                <div class="flex-1 min-w-0 flex flex-wrap items-center gap-1 text-[10px]">
-                  <span class="font-extrabold text-[11px] truncate max-w-full ${isChecked ? 'line-through text-gray-400' : 'text-gray-900'}">${idx + 1}. ${escapeHtml(it.name)}</span>
+                <div class="flex-1 min-w-0 flex flex-wrap items-center gap-1">
+                  <span class="font-extrabold text-[13px] sm:text-sm truncate max-w-full ${isChecked ? 'line-through text-gray-400' : 'text-gray-900'}">${idx + 1}. ${escapeHtml(it.name)}</span>
                   ${shopTag}
-                  <span class="bg-purple-100 text-purple-800 px-1 rounded text-[9px] font-extrabold">🎨 ${escapeHtml(it.colorName || '-')}</span>
-                  ${it.size && it.size !== 'အသက်မလို' ? `<span class="bg-pink-100 text-pink-800 px-1 rounded text-[9px] font-extrabold">📏 ${escapeHtml(it.size)}</span>` : ''}
-                  <span class="bg-gray-900 text-white px-1.5 rounded text-[9px] font-extrabold">x${it.qty}</span>
+                  <span class="bg-purple-100 text-purple-800 px-1.5 py-0.2 rounded text-[11px] font-extrabold">🎨 ${escapeHtml(it.colorName || '-')}</span>
+                  ${it.size && it.size !== 'အသက်မလို' ? `<span class="bg-pink-100 text-pink-800 px-1.5 py-0.2 rounded text-[11px] font-extrabold">📏 ${escapeHtml(it.size)}</span>` : ''}
+                  <span class="bg-gray-900 text-white px-1.5 py-0.2 rounded text-[11px] font-extrabold">x${it.qty}</span>
                 </div>
-                <button type="button" onclick="adminToggleProductSaleByPreviewKey('${chkKey}', this)" class="${isItemSaleOff ? 'bg-red-600 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100'} text-[10px] font-extrabold px-2 py-0.5 rounded-lg shrink-0" title="ဝယ်သူ App တွင် အရောင်းဖွင့်/ပိတ်ရန်">${isItemSaleOff ? '🔴 ပိတ်ထား' : '🟢 ရောင်းနေ'}</button>
+                <button type="button" onclick="adminToggleProductSaleByPreviewKey('${chkKey}', this)" class="${isItemSaleOff ? 'bg-red-600 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100'} text-[11px] font-extrabold px-2 py-0.5 rounded-lg shrink-0" title="ဝယ်သူ App တွင် အရောင်းဖွင့်/ပိတ်ရန်">${isItemSaleOff ? '🔴 ပိတ်' : '🟢 ရောင်းနေ'}</button>
               </div>
             `;
           }).join('');
@@ -7034,14 +7071,14 @@
             const sName = sObj ? sObj.name : sid;
             const sAddr = (sObj && sObj.address) ? sObj.address : 'လိပ်စာမထည့်ရသေး';
             const sPhone = (sObj && sObj.phone) ? ` (<a href="tel:${escapeHtml(sObj.phone)}" class="text-blue-700 underline">${escapeHtml(sObj.phone)}</a>)` : '';
-            return `<div class="text-[10px] text-purple-950 font-bold leading-snug">🏪 <span class="font-extrabold">${escapeHtml(sid)} — ${escapeHtml(sName)}</span>${sPhone} • 📍 ${escapeHtml(sAddr)}</div>`;
+            return `<div class="text-xs text-purple-950 font-bold leading-snug">🏪 <span class="font-extrabold">${escapeHtml(sid)} — ${escapeHtml(sName)}</span>${sPhone} • 📍 ${escapeHtml(sAddr)}</div>`;
           }).join('');
 
           const isClaimedNearby = !!(o.shopMeta && o.shopMeta.claimedNearby);
           const nearbyRiderLabel = (o.shopMeta && o.shopMeta.claimedNearbyBy) || o.pickupRiderName || o.pickupRiderId || '';
           const nearbyDistLabel = (o.shopMeta && o.shopMeta.claimedNearbyDistKm) ? ` • ${escapeHtml(o.shopMeta.claimedNearbyDistKm)} km` : '';
           const nearbyInlineTag = isClaimedNearby
-            ? `<span class="bg-emerald-600 text-white rounded px-1.5 py-0.5 text-[9px] font-extrabold shrink-0">📍 လမ်းကြုံ (${escapeHtml(nearbyRiderLabel)}${nearbyDistLabel})</span>`
+            ? `<span class="bg-emerald-600 text-white rounded px-1.5 py-0.5 text-[10px] font-extrabold shrink-0">📍 လမ်းကြုံ</span>`
             : '';
 
           const pickupSummaryShops = partnerShopIds.map(sid => {
@@ -7052,71 +7089,68 @@
 
           const pickupSectionHtml = !hasPartner ? '' : (
             isPickupDone
-              ? `<div class="lg:col-span-5 bg-emerald-50/75 border border-emerald-300 rounded-lg px-2 py-1">
-                   <button type="button" onclick="window.__openAdminPickup=window.__openAdminPickup||{};const k='${escapeHtml(o.orderId)}';window.__openAdminPickup[k]=!window.__openAdminPickup[k];document.getElementById('pu-body-'+k)?.classList.toggle('hidden',!window.__openAdminPickup[k]);const ic=document.getElementById('pu-chev-'+k);if(ic)ic.innerText=window.__openAdminPickup[k]?'▴':'▾';" class="w-full flex items-center justify-between gap-1.5 text-left text-[11px] font-extrabold text-emerald-900">
-                     <span class="truncate">✅ Pickup ပြီး: ${escapeHtml(pickupSummaryRider)}${isClaimedNearby ? ' (လမ်းကြုံ)' : ''} • 🏪 ${escapeHtml(pickupSummaryShops)}</span>
+              ? `<div class="lg:col-span-3 bg-emerald-50/80 border border-emerald-300 rounded-lg px-2 py-1">
+                   <button type="button" title="${escapeHtml(pickupSummaryRider + ' • ' + pickupSummaryShops)}" onclick="window.__openAdminPickup=window.__openAdminPickup||{};const k='${escapeHtml(o.orderId)}';window.__openAdminPickup[k]=!window.__openAdminPickup[k];document.getElementById('pu-body-'+k)?.classList.toggle('hidden',!window.__openAdminPickup[k]);const ic=document.getElementById('pu-chev-'+k);if(ic)ic.innerText=window.__openAdminPickup[k]?'▴':'▾';" class="w-full flex items-center justify-between gap-1 text-left text-xs font-extrabold text-emerald-900">
+                     <span class="truncate">✅ PU: ${escapeHtml(pickupSummaryRider)}${isClaimedNearby ? ' (လမ်းကြုံ)' : ''} • ${escapeHtml(partnerShopIds.join(','))}</span>
                      <span id="pu-chev-${escapeHtml(o.orderId)}" class="text-emerald-700 shrink-0">${isPickupExpanded ? '▴' : '▾'}</span>
                    </button>
                    <div id="pu-body-${escapeHtml(o.orderId)}" class="${isPickupExpanded ? '' : 'hidden'} mt-1.5 pt-1.5 border-t border-emerald-200 space-y-1">
                      ${pickupShopInfoHtml}
-                     ${isClaimedNearby && o.shopMeta && o.shopMeta.claimedNearbyAt ? `<p class="text-[9px] font-bold text-emerald-700">📍 လမ်းကြုံ Pickup (${escapeHtml(nearbyRiderLabel)}${nearbyDistLabel}) • ⏰ ${escapeHtml(o.shopMeta.claimedNearbyAt)}</p>` : ''}
+                     ${isClaimedNearby && o.shopMeta && o.shopMeta.claimedNearbyAt ? `<p class="text-[11px] font-bold text-emerald-700">📍 လမ်းကြုံ Pickup (${escapeHtml(nearbyRiderLabel)}${nearbyDistLabel}) • ⏰ ${escapeHtml(o.shopMeta.claimedNearbyAt)}</p>` : ''}
                      <div class="flex flex-wrap items-center gap-1">
-                       <span class="text-[10px] font-extrabold text-purple-900">📦 Pickup:</span>
-                       <select onchange="adminAssignPickupRider('${o.orderId}', this)" class="flex-1 min-w-[120px] border border-purple-300 rounded-md px-1.5 py-0.5 text-[11px] font-bold bg-white">${pickupOpts}</select>
-                       <button type="button" onclick="adminForcePickupStatus('${o.orderId}', 'ဆိုင်မှ ပစ္စည်းကောက်ပြီးပြီ')" class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold px-2 py-0.5 rounded-md">✅ ကောက်ပြီး</button>
+                       <select onchange="adminAssignPickupRider('${o.orderId}', this)" class="adm-ord-select flex-1 min-w-[110px] border border-purple-300 rounded-md px-1.5 py-0.5 text-xs font-bold bg-white">${pickupOpts}</select>
+                       <button type="button" onclick="adminForcePickupStatus('${o.orderId}', 'ဆိုင်မှ ပစ္စည်းကောက်ပြီးပြီ')" class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-extrabold px-2 py-0.5 rounded-md">✅ ကောက်ပြီး</button>
                      </div>
                    </div>
                  </div>`
-              : `<div class="lg:col-span-6 bg-purple-50/80 border border-purple-200 rounded-lg px-2 py-1 space-y-1">
+              : `<div class="lg:col-span-3 bg-purple-50/80 border border-purple-200 rounded-lg px-2 py-1 space-y-1">
                    <div class="flex flex-wrap items-center justify-between gap-1">
                      <div class="min-w-0 flex-1">${pickupShopInfoHtml}</div>
                      ${nearbyInlineTag}
                    </div>
                    <div class="flex flex-wrap items-center gap-1">
-                     <span class="text-[10px] font-extrabold text-purple-900">📦 Pickup:</span>
-                     <select onchange="adminAssignPickupRider('${o.orderId}', this)" class="flex-1 min-w-[120px] border border-purple-300 rounded-md px-1.5 py-0.5 text-[11px] font-bold bg-white">${pickupOpts}</select>
-                     <button type="button" onclick="adminForcePickupStatus('${o.orderId}', 'ဆိုင်မှ ပစ္စည်းကောက်ပြီးပြီ')" class="bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md">✅ ကောက်ပြီးပို့</button>
+                     <select onchange="adminAssignPickupRider('${o.orderId}', this)" class="adm-ord-select flex-1 min-w-[110px] border border-purple-300 rounded-md px-1.5 py-0.5 text-xs font-bold bg-white">${pickupOpts}</select>
+                     <button type="button" onclick="adminForcePickupStatus('${o.orderId}', 'ဆိုင်မှ ပစ္စည်းကောက်ပြီးပြီ')" class="bg-emerald-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-md shrink-0">✅ ကောက်ပြီး</button>
                    </div>
                  </div>`
           );
 
           const deliverySectionHtml = `
-            <div class="${hasPartner ? (isPickupDone ? 'lg:col-span-7' : 'lg:col-span-6') : ''} flex flex-wrap items-center gap-1 bg-blue-50/80 border border-blue-200 rounded-lg px-2 py-1">
-              <span class="text-[10px] font-extrabold text-blue-900">🚚 Delivery:</span>
-              <select onchange="adminAssignDeliveryRider('${o.orderId}', this)" class="flex-1 min-w-[120px] border border-blue-300 rounded-md px-1.5 py-0.5 text-[11px] font-bold bg-white">${delivOpts}</select>
-              <button type="button" onclick="adminEditOrderMap('${o.orderId}', '${escapeHtml(o.mapLocation || '')}')" class="bg-white border border-blue-300 text-blue-700 text-[10px] font-extrabold px-2 py-0.5 rounded-md">📍 Map</button>
-              <button type="button" onclick="adminConfirmCancel('${o.orderId}', ${hasPartner}, this)" class="bg-red-50 border border-red-200 text-red-700 text-[10px] font-extrabold px-2 py-0.5 rounded-md">❌ Cancel</button>
-              <button type="button" onclick="adminMarkCodFinished('${o.orderId}', this)" class="${isCodWait ? 'bg-emerald-600 ring-2 ring-emerald-300 animate-pulse' : 'bg-gray-900'} text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md">✅ COD Confirm</button>
+            <div class="${hasPartner ? 'lg:col-span-4' : 'lg:col-span-5'} flex flex-wrap items-center gap-1 bg-blue-50/75 border border-blue-200 rounded-lg px-2 py-1">
+              <span class="text-xs font-extrabold text-blue-900 shrink-0">🚚</span>
+              <select onchange="adminAssignDeliveryRider('${o.orderId}', this)" class="adm-ord-select flex-1 min-w-[125px] border border-blue-300 rounded-md px-1.5 py-0.5 text-xs font-bold bg-white">${delivOpts}</select>
+              <button type="button" onclick="adminEditOrderMap('${o.orderId}', '${escapeHtml(o.mapLocation || '')}')" class="bg-white border border-blue-300 text-blue-700 text-xs font-extrabold px-2 py-0.5 rounded-md shrink-0">📍 Map</button>
+              <button type="button" onclick="adminConfirmCancel('${o.orderId}', ${hasPartner}, this)" class="bg-red-50 border border-red-200 text-red-700 text-xs font-extrabold px-2 py-0.5 rounded-md shrink-0" title="Cancel">❌</button>
+              <button type="button" onclick="adminMarkCodFinished('${o.orderId}', this)" class="${isCodWait ? 'bg-emerald-600 ring-2 ring-emerald-300 animate-pulse' : 'bg-gray-900'} text-white text-xs font-extrabold px-2.5 py-0.5 rounded-md shrink-0">✅ COD</button>
             </div>
           `;
 
           return `
-            <div class="rounded-xl border-2 ${cardBorder} p-1.5 shadow-sm space-y-1">
-              ${buildAdminOrderProcessSteps(o, hasPartner)}
+            <div class="rounded-xl border-2 ${cardBorder} px-2.5 py-1.5 shadow-sm space-y-1">
               <div id="ord-auto-live-${escapeHtml(o.orderId)}" class="${inlineAutoHtml ? '' : 'hidden'}">${inlineAutoHtml}</div>
               ${cancelReqBanner}
               ${rejectBadge}
-              <div class="text-[11px] flex flex-wrap items-center justify-between gap-1 bg-gray-50 rounded-lg px-2 py-1 border border-gray-100">
-                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                  <span class="font-extrabold text-gray-900">🧾 ${escapeHtml(o.orderId)}</span>
-                  <span class="text-[10px] text-gray-500">⏰ ${escapeHtml(o.dateTime)}</span>
-                  ${isShopPacked ? `<span class="bg-blue-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">📦 ထုပ်ပြီး</span>` : ''}
-                  ${compactSchBadge}
-                  <span class="text-gray-300">|</span>
-                  <span class="font-extrabold text-gray-900">👤 ${escapeHtml(o.name)} (<a href="tel:${escapeHtml(o.phone)}" class="text-blue-700 underline">${escapeHtml(o.phone)}</a>)</span>
-                  <span class="text-gray-600">📍 ${escapeHtml(o.address)}</span>
+
+              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pb-1 border-b border-gray-100">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                  <span class="font-extrabold text-[13px] sm:text-sm text-gray-900">🧾 ${escapeHtml(o.orderId)}</span>
+                  <span class="text-xs text-gray-500 font-bold">${escapeHtml(formatShortOrdTime(o.dateTime))}</span>
+                  <span class="font-extrabold text-[13px] sm:text-sm text-gray-900">👤 ${escapeHtml(o.name)} (<a href="tel:${escapeHtml(o.phone)}" class="text-blue-700 underline">${escapeHtml(o.phone)}</a>)</span>
+                  <span class="text-xs sm:text-[13px] text-gray-700 font-bold">📍 ${escapeHtml(o.address)}</span>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="font-extrabold text-emerald-700">💰 ${Number(o.grandTotal || 0).toLocaleString()} Ks</span>
-                  <span class="${isCodWait ? 'bg-emerald-600 animate-pulse' : 'bg-pink-600'} text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">${escapeHtml(o.status)}</span>
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                  ${processDotsHtml}
+                  ${compactSchBadge}
+                  <span class="font-extrabold text-[13px] sm:text-sm text-emerald-700">💰 ${Number(o.grandTotal || 0).toLocaleString()} Ks</span>
+                  <span class="${isCodWait ? 'bg-emerald-600 animate-pulse' : 'bg-pink-600'} text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">${escapeHtml(o.status)}</span>
                 </div>
               </div>
 
-              <div class="space-y-1">${itemsHtml}</div>
-
-              ${hasPartner
-                ? `<div class="grid grid-cols-1 lg:grid-cols-12 gap-1.5 items-start">${pickupSectionHtml}${deliverySectionHtml}</div>`
-                : deliverySectionHtml}
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-1.5 items-center">
+                <div class="${hasPartner ? 'lg:col-span-5' : 'lg:col-span-7'} min-w-0">${itemsHtml}</div>
+                ${pickupSectionHtml}
+                ${deliverySectionHtml}
+              </div>
             </div>
           `;
         }).join('');
