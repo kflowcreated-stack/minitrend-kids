@@ -734,14 +734,14 @@
       <!-- TAB 1: ORDERS & PACKING (COMPACT) -->
       <div id="adm-panel-orders" class="space-y-2.5">
         <div id="adm-order-filters" class="flex flex-wrap gap-1.5 pb-1">
-          <button type="button" onclick="setAdminOrderFilter('all')" data-f="all" class="adm-f-btn bg-gray-900 text-white px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">အားလုံး</button>
-          <button type="button" onclick="setAdminOrderFilter('cancel_req')" data-f="cancel_req" class="adm-f-btn bg-white border border-red-400 text-red-700 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">⚠️ Cancel / ဖုန်းမကိုင်</button>
-          <button type="button" onclick="setAdminOrderFilter('cod_wait')" data-f="cod_wait" class="adm-f-btn bg-white border border-emerald-400 text-emerald-800 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">🔔 COD Confirm စောင့်</button>
-          <button type="button" onclick="setAdminOrderFilter('packed')" data-f="packed" class="adm-f-btn bg-white border border-blue-400 text-blue-700 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">📦 ဆိုင်ထုပ်ပိုးပြီး</button>
-          <button type="button" onclick="setAdminOrderFilter('need_pickup')" data-f="need_pickup" class="adm-f-btn bg-white border border-purple-300 text-purple-700 px-3 py-1.5 rounded-full text-xs font-bold shrink-0">📋 ဆိုင်မှကောက်ရန်</button>
-          <button type="button" onclick="setAdminOrderFilter('picking')" data-f="picking" class="adm-f-btn bg-white border border-amber-300 text-amber-800 px-3 py-1.5 rounded-full text-xs font-bold shrink-0">🛵 သွားကောက်နေဆဲ</button>
-          <button type="button" onclick="setAdminOrderFilter('picked')" data-f="picked" class="adm-f-btn bg-white border border-emerald-300 text-emerald-800 px-3 py-1.5 rounded-full text-xs font-bold shrink-0">✅ ကောက်ပြီး (ပို့ရန်)</button>
-          <button type="button" onclick="setAdminOrderFilter('onway')" data-f="onway" class="adm-f-btn bg-white border border-blue-300 text-blue-700 px-3 py-1.5 rounded-full text-xs font-bold shrink-0">🚚 လမ်းပေါ်ရောက်</button>
+          <button type="button" onclick="setAdminOrderFilter('all')" data-f="all" class="adm-f-btn bg-gray-900 text-white px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">အားလုံး (<span id="adm-fcnt-all">0</span>)</button>
+          <button type="button" onclick="setAdminOrderFilter('new_order')" data-f="new_order" class="adm-f-btn bg-white border border-pink-400 text-pink-700 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">🆕 Order သစ် (<span id="adm-fcnt-new_order">0</span>)</button>
+          <button type="button" onclick="setAdminOrderFilter('packed')" data-f="packed" class="adm-f-btn bg-white border border-blue-400 text-blue-700 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">📦 ထုပ်ပြီး (<span id="adm-fcnt-packed">0</span>)</button>
+          <button type="button" onclick="setAdminOrderFilter('picking')" data-f="picking" class="adm-f-btn bg-white border border-amber-400 text-amber-800 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">🛵 သွားကောက်နေ (<span id="adm-fcnt-picking">0</span>)</button>
+          <button type="button" onclick="setAdminOrderFilter('picked')" data-f="picked" class="adm-f-btn bg-white border border-emerald-400 text-emerald-800 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">✅ ကောက်ပြီး (<span id="adm-fcnt-picked">0</span>)</button>
+          <button type="button" onclick="setAdminOrderFilter('onway')" data-f="onway" class="adm-f-btn bg-white border border-sky-400 text-sky-700 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">🚚 Delivery ပို့နေ (<span id="adm-fcnt-onway">0</span>)</button>
+          <button type="button" onclick="setAdminOrderFilter('cod_wait')" data-f="cod_wait" class="adm-f-btn bg-white border border-teal-500 text-teal-800 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">💰 COD Confirm (<span id="adm-fcnt-cod_wait">0</span>)</button>
+          <button type="button" onclick="setAdminOrderFilter('cancel_req')" data-f="cancel_req" class="adm-f-btn bg-white border border-red-400 text-red-700 px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0">⚠️ Cancel / ဖုန်းမကိုင် (<span id="adm-fcnt-cancel_req">0</span>)</button>
           <button type="button" id="btn-auto-delivery-batch" onclick="triggerAutoDeliveryBatch()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-full text-xs font-extrabold shadow-sm shrink-0">🤖 Auto Delivery ခွဲပေးမည်</button>
         </div>
         <div id="adm-orders-list" class="space-y-3">
@@ -1092,9 +1092,69 @@
         </div>
       </div>
 
-      <!-- TAB 8: SEPARATE RIDERS TAB -->
-      <div id="adm-panel-riders" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl shadow-sm border-2 border-blue-200 p-4 space-y-3">
+      <!-- TAB 8: SEPARATE RIDERS TAB + 3-DAY DELIVERY SUMMARY -->
+      <div id="adm-panel-riders" class="hidden space-y-3.5">
+        <div class="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-blue-200 shadow-sm">
+          <button type="button" id="rider-sub-summary" onclick="switchRiderSubTab('summary')" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-blue-600 text-white shadow-sm transition">
+            📋 ၃ ရက်စာ Delivery Summary (<span id="rider-sum3-badge">0</span>)
+          </button>
+          <button type="button" id="rider-sub-manage" onclick="switchRiderSubTab('manage')" class="py-2.5 px-3 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 transition">
+            👤 ဝန်ထမ်းစီမံရန် / Duty
+          </button>
+        </div>
+
+        <div id="adm-riders-summary-wrap" class="space-y-3">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="bg-white border border-blue-200 rounded-2xl p-2.5 shadow-sm">
+              <p class="text-[11px] font-bold text-gray-500">🚚 ၃ ရက်စာ စုစုပေါင်းခေါက်</p>
+              <p id="rsum-total-trips" class="text-lg font-extrabold text-blue-700 mt-0.5">0 ကြောင်း</p>
+            </div>
+            <div class="bg-white border border-emerald-200 rounded-2xl p-2.5 shadow-sm">
+              <p class="text-[11px] font-bold text-gray-500">✅ အောင်မြင်</p>
+              <p id="rsum-ok-trips" class="text-lg font-extrabold text-emerald-700 mt-0.5">0 ကြောင်း</p>
+            </div>
+            <div class="bg-white border border-red-200 rounded-2xl p-2.5 shadow-sm">
+              <p class="text-[11px] font-bold text-gray-500">❌ Cancel / ဖုန်းမကိုင်</p>
+              <p id="rsum-cancel-trips" class="text-lg font-extrabold text-red-600 mt-0.5">0 ကြောင်း</p>
+            </div>
+            <div class="bg-white border border-pink-200 rounded-2xl p-2.5 shadow-sm">
+              <p class="text-[11px] font-bold text-gray-500">💰 အောင်မြင် COD စုစုပေါင်း</p>
+              <p id="rsum-ok-amount" class="text-lg font-extrabold text-pink-600 mt-0.5">0 Ks</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-blue-200 p-2.5 flex flex-wrap items-center gap-2 shadow-sm">
+            <div class="inline-flex bg-gray-100 p-1 rounded-xl shrink-0">
+              <button type="button" id="rsum-mode-order" onclick="setRiderSummaryMode('order')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow-sm">📦 Order အလိုက်</button>
+              <button type="button" id="rsum-mode-rider" onclick="setRiderSummaryMode('rider')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-700">🚚 ဝန်ထမ်းအလိုက်</button>
+            </div>
+            <select id="rsum-rider-filter" onchange="renderAdminRiderSummary3Days()" class="adm-ord-select border-2 border-blue-200 rounded-xl px-3 py-1.5 text-xs font-extrabold bg-gray-50">
+              <option value="ALL">🚚 ဝန်ထမ်းအားလုံး</option>
+            </select>
+            <input type="text" id="rsum-search" oninput="renderAdminRiderSummary3Days()" placeholder="🔍 Order ID / ပစ္စည်း / နေရာ ရှာရန်..." class="flex-1 min-w-[160px] border border-gray-200 rounded-xl px-3 py-1.5 text-xs">
+          </div>
+
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-[13px]">
+                <thead>
+                  <tr class="bg-blue-50 border-b border-blue-200 text-gray-800 font-extrabold whitespace-nowrap">
+                    <th class="py-2 px-3">Delivery ဝန်ထမ်း</th>
+                    <th class="py-2 px-3">Order ID</th>
+                    <th class="py-2 px-3">ပစ္စည်း</th>
+                    <th class="py-2 px-3">Amount (နေရာ)</th>
+                    <th class="py-2 px-3">မှတ်ချက်</th>
+                  </tr>
+                </thead>
+                <tbody id="adm-rider-summary-tbody" class="divide-y divide-gray-100">
+                  <tr><td colspan="5" class="py-8 text-center text-gray-400">⏳ ၃ ရက်စာ Delivery မှတ်တမ်း ရယူနေပါသည်...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="adm-riders-manage-wrap" class="hidden bg-white rounded-2xl shadow-sm border-2 border-blue-200 p-4 space-y-3">
           <h3 class="font-extrabold text-sm sm:text-base text-gray-900">🚚 Pickup & Delivery ဝန်ထမ်းများ စီမံခန့်ခွဲမှု</h3>
           <form id="rider-form" onsubmit="saveRiderAdmin(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2 bg-blue-50/60 p-3 rounded-xl border border-blue-200">
             <input type="hidden" id="rf-id">
@@ -6925,20 +6985,32 @@
           catsOnly.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
       }
 
-      const filteredOrders = orders.filter(o => {
-        const hasPartner = o.shopIds && o.shopIds !== 'OWN';
-        const isCancelReq = o.status === 'ဝယ်သူ Cancel တောင်းဆိုထားသည်' || (o.shopMeta && o.shopMeta.cancelRequested);
+      const matchesAdminOrderFilter = (o, fKey) => {
+        const hasPartner = !!(o.shopIds && o.shopIds !== 'OWN');
+        const isCancelReq = o.status === 'ဝယ်သူ Cancel တောင်းဆိုထားသည်' || !!(o.shopMeta && o.shopMeta.cancelRequested);
         const isNoAns = o.status === 'ဖုန်းမကိုင် (နောက်နေ့ပြန်ပို့)';
-        const isShopPacked = !!(o.shopMeta && o.shopMeta.shopPacked);
-        if (currentAdminOrderFilter === 'cancel_req') return isCancelReq || isNoAns;
-        if (currentAdminOrderFilter === 'packed') return hasPartner && isShopPacked;
-        if (currentAdminOrderFilter === 'need_pickup') return hasPartner && (o.pickupStatus === 'မသတ်မှတ်ရသေး' || o.pickupStatus === 'ဆိုင်မှ ထုပ်ပိုးပြီး (ကောက်ရန်အသင့်)' || o.pickupStatus === 'ဆိုင်မှ ပစ္စည်းသွားကောက်ရန်');
-        if (currentAdminOrderFilter === 'picking') return hasPartner && o.pickupStatus === 'ဆိုင်သို့ သွားနေပါသည်';
-        if (currentAdminOrderFilter === 'picked') return (!hasPartner || o.pickupStatus === 'ဆိုင်မှ ပစ္စည်းကောက်ပြီးပြီ') && o.status !== 'ပို့ဆောင်နေပြီ' && o.status !== 'COD ငွေပေးချေပြီး';
-        if (currentAdminOrderFilter === 'onway') return o.status === 'ပို့ဆောင်နေပြီ';
-        if (currentAdminOrderFilter === 'cod_wait') return o.status === 'COD ငွေပေးချေပြီး';
+        const isCodWait = o.status === 'COD ငွေပေးချေပြီး';
+        const isOnWay = o.status === 'ပို့ဆောင်နေပြီ';
+        const isPicked = !!(o.pickupStatus === 'ဆိုင်မှ ပစ္စည်းကောက်ပြီးပြီ' || (o.shopMeta && o.shopMeta.adminPickupConfirmed));
+        const isPicking = hasPartner && o.pickupStatus === 'ဆိုင်သို့ သွားနေပါသည်' && !isPicked;
+        const isShopPacked = !!(o.shopMeta && o.shopMeta.shopPacked) || o.pickupStatus === 'ဆိုင်မှ ထုပ်ပိုးပြီး (ကောက်ရန်အသင့်)' || o.pickupStatus === 'ဆိုင်မှ ပစ္စည်းသွားကောက်ရန်';
+
+        if (fKey === 'new_order') return !isCancelReq && !isNoAns && !isCodWait && !isOnWay && ((hasPartner && !isShopPacked && !isPicking && !isPicked) || (!hasPartner && !o.riderId));
+        if (fKey === 'packed') return hasPartner && !isCancelReq && !isNoAns && !isCodWait && !isOnWay && isShopPacked && !isPicking && !isPicked;
+        if (fKey === 'picking') return isPicking && !isCancelReq && !isNoAns && !isCodWait && !isOnWay;
+        if (fKey === 'picked') return !isCancelReq && !isNoAns && !isCodWait && !isOnWay && (!hasPartner || isPicked);
+        if (fKey === 'onway') return isOnWay && !isCancelReq;
+        if (fKey === 'cod_wait') return isCodWait;
+        if (fKey === 'cancel_req') return isCancelReq || isNoAns;
         return true;
+      };
+
+      ['all', 'new_order', 'packed', 'picking', 'picked', 'onway', 'cod_wait', 'cancel_req'].forEach(fk => {
+        const el = document.getElementById('adm-fcnt-' + fk);
+        if (el) el.innerText = orders.filter(o => matchesAdminOrderFilter(o, fk)).length;
       });
+
+      const filteredOrders = orders.filter(o => matchesAdminOrderFilter(o, currentAdminOrderFilter));
 
       const checks = getPackingChecks();
       window.__adminPreviewMap = {};
@@ -7373,8 +7445,174 @@
       `;
       }).join('');
 
+      renderAdminRiderSummary3Days();
       syncAutoSwitchesUI();
       checkAutoPickupQueue();
+    }
+
+    let currentRiderSubTab = 'summary';
+    let riderSummaryMode = 'order';
+
+    function switchRiderSubTab(sub) {
+      currentRiderSubTab = sub;
+      document.getElementById('adm-riders-summary-wrap')?.classList.toggle('hidden', sub !== 'summary');
+      document.getElementById('adm-riders-manage-wrap')?.classList.toggle('hidden', sub !== 'manage');
+      const btnS = document.getElementById('rider-sub-summary');
+      const btnM = document.getElementById('rider-sub-manage');
+      if (btnS && btnM) {
+        if (sub === 'summary') {
+          btnS.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold bg-blue-600 text-white shadow-sm transition';
+          btnM.className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 transition';
+          renderAdminRiderSummary3Days();
+        } else {
+          btnM.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold bg-blue-600 text-white shadow-sm transition';
+          btnS.className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 transition';
+        }
+      }
+    }
+
+    function setRiderSummaryMode(mode) {
+      riderSummaryMode = mode === 'rider' ? 'rider' : 'order';
+      const bOrd = document.getElementById('rsum-mode-order');
+      const bRid = document.getElementById('rsum-mode-rider');
+      if (bOrd && bRid) {
+        if (riderSummaryMode === 'order') {
+          bOrd.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow-sm';
+          bRid.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-gray-700';
+        } else {
+          bRid.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow-sm';
+          bOrd.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-gray-700';
+        }
+      }
+      renderAdminRiderSummary3Days();
+    }
+
+    function renderAdminRiderSummary3Days() {
+      const tbody = document.getElementById('adm-rider-summary-tbody');
+      if (!tbody || !adminDataCache) return;
+
+      const rawList = Array.isArray(adminDataCache.riderDeliverySummary3Days) ? adminDataCache.riderDeliverySummary3Days : [];
+      const badgeEl = document.getElementById('rider-sum3-badge');
+      if (badgeEl) badgeEl.innerText = rawList.length;
+
+      const rSel = document.getElementById('rsum-rider-filter');
+      if (rSel) {
+        const prevVal = rSel.value;
+        const rList = Array.isArray(adminDataCache.riders) ? adminDataCache.riders : [];
+        rSel.innerHTML = `<option value="ALL">🚚 ဝန်ထမ်းအားလုံး</option>` +
+          rList.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.id)} — ${escapeHtml(r.name)}</option>`).join('');
+        if ([...rSel.options].some(o => o.value === prevVal)) rSel.value = prevVal;
+      }
+
+      const riderF = rSel ? rSel.value : 'ALL';
+      const q = (document.getElementById('rsum-search')?.value || '').trim().toLowerCase();
+
+      const filtered = rawList.filter(it => {
+        if (riderF !== 'ALL' && it.riderId !== riderF) return false;
+        if (q) {
+          const hay = `${it.orderId || ''} ${it.riderName || ''} ${it.riderId || ''} ${it.itemsFull || it.itemShort || ''} ${it.address || ''} ${it.noteText || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const okList = filtered.filter(x => x.noteType === 'success');
+      const cancelList = filtered.filter(x => x.noteType === 'cancel');
+      const okAmtSum = okList.reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      const elTot = document.getElementById('rsum-total-trips');
+      const elOk = document.getElementById('rsum-ok-trips');
+      const elCan = document.getElementById('rsum-cancel-trips');
+      const elAmt = document.getElementById('rsum-ok-amount');
+      if (elTot) elTot.innerText = `${filtered.length} ကြောင်း`;
+      if (elOk) elOk.innerText = `${okList.length} ကြောင်း`;
+      if (elCan) elCan.innerText = `${cancelList.length} ကြောင်း`;
+      if (elAmt) elAmt.innerText = `${okAmtSum.toLocaleString()} Ks`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-400">လွန်ခဲ့သော ၃ ရက်အတွင်း Delivery ဝန်ထမ်း မှတ်တမ်း မရှိသေးပါ။</td></tr>`;
+        return;
+      }
+
+      const shortDateMm = (dt) => {
+        const m = (dt || '').toString().match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return '';
+        const mos = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return `${parseInt(m[3], 10)} ${mos[Math.max(0, Math.min(11, parseInt(m[2], 10) - 1))]}`;
+      };
+
+      const getShortPlace = (it) => {
+        const twp = typeof detectYangonTownship === 'function' ? detectYangonTownship(`${it.mapQuery || ''} ${it.address || ''}`) : null;
+        if (twp && twp.name) return twp.name;
+        const raw = (it.mapQuery || it.address || '').toString().split(/[—,-]/)[0].trim();
+        return raw.length > 18 ? (raw.slice(0, 18) + '…') : (raw || '-');
+      };
+
+      const buildRowHtml = (it) => {
+        const placeShort = getShortPlace(it);
+        const dtShort = shortDateMm(it.dateTime);
+        let noteBadge = '';
+        if (it.noteType === 'success') {
+          noteBadge = `<span class="inline-block bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[11px] font-extrabold">✅ ${escapeHtml(it.noteText)}</span>`;
+        } else if (it.noteType === 'cancel') {
+          noteBadge = `<span class="inline-block bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-[11px] font-extrabold">❌ ${escapeHtml(it.noteText)}</span>`;
+        } else if (it.noteType === 'onway') {
+          noteBadge = `<span class="inline-block bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full text-[11px] font-extrabold">🚚 ${escapeHtml(it.noteText)}</span>`;
+        } else {
+          noteBadge = `<span class="inline-block bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full text-[11px] font-extrabold">⏳ ${escapeHtml(it.noteText)}</span>`;
+        }
+
+        const riderLabel = `${it.riderId ? it.riderId + ' - ' : ''}${it.riderName || ''}`;
+        return `
+          <tr class="hover:bg-blue-50/40 whitespace-nowrap">
+            <td class="py-2 px-3 font-extrabold text-gray-900">
+              <span>${escapeHtml(riderLabel)}</span>
+              ${dtShort ? `<span class="text-[11px] font-bold text-gray-400 ml-1.5">${escapeHtml(dtShort)}</span>` : ''}
+            </td>
+            <td class="py-2 px-3 font-extrabold text-pink-700">${escapeHtml(it.orderId)}</td>
+            <td class="py-2 px-3 font-bold text-gray-800 max-w-[260px] truncate" title="${escapeHtml(it.itemsFull || it.itemShort)}">${escapeHtml(it.itemShort || '-')}</td>
+            <td class="py-2 px-3 font-extrabold text-emerald-700 max-w-[230px] truncate" title="${escapeHtml(it.address || '')}">${Number(it.amount || 0).toLocaleString()} Ks <span class="text-gray-600 font-bold">(${escapeHtml(placeShort)})</span></td>
+            <td class="py-2 px-3">${noteBadge}</td>
+          </tr>
+        `;
+      };
+
+      if (riderSummaryMode === 'rider') {
+        const grpOrder = [];
+        const grpMap = {};
+        filtered.forEach(it => {
+          const gk = it.riderId || it.riderName || 'OTHER';
+          if (!grpMap[gk]) {
+            grpOrder.push(gk);
+            grpMap[gk] = {
+              riderLabel: `${it.riderId ? it.riderId + ' — ' : ''}${it.riderName || gk}`,
+              rows: [], okCnt: 0, cancelCnt: 0, okAmt: 0
+            };
+          }
+          grpMap[gk].rows.push(it);
+          if (it.noteType === 'success') { grpMap[gk].okCnt++; grpMap[gk].okAmt += Number(it.amount || 0); }
+          if (it.noteType === 'cancel') grpMap[gk].cancelCnt++;
+        });
+
+        const htmlParts = [];
+        grpOrder.forEach(gk => {
+          const g = grpMap[gk];
+          htmlParts.push(`
+            <tr class="bg-blue-50/90 border-t-2 border-blue-200 whitespace-nowrap">
+              <td colspan="5" class="py-2 px-3 font-extrabold text-blue-950 text-xs sm:text-[13px]">
+                🚚 ${escapeHtml(g.riderLabel)} — စုစုပေါင်း <span class="text-blue-700">${g.rows.length} ကြောင်း</span>
+                • <span class="text-emerald-700">✅ အောင်မြင် ${g.okCnt}</span>
+                • <span class="text-red-600">❌ Cancel ${g.cancelCnt}</span>
+                • <span class="text-pink-700">💰 ${g.okAmt.toLocaleString()} Ks</span>
+              </td>
+            </tr>
+          `);
+          g.rows.forEach(r => htmlParts.push(buildRowHtml(r)));
+        });
+        tbody.innerHTML = htmlParts.join('');
+      } else {
+        tbody.innerHTML = filtered.map(buildRowHtml).join('');
+      }
     }
 
     async function adminApproveShopRequest(shopId, btnEl) {
