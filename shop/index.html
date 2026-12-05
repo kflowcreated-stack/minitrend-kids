@@ -2883,5 +2883,77 @@
 
     initShopApp();
   </script>
+<script>
+    (function initShopTopAnnouncement() {
+      const CACHE_KEY = 'mt_shop_ann_cache_v1';
+
+      function escText(str) {
+        return (str || '').toString()
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function renderShopAnnouncement(enabled, text) {
+        const cleanText = (text || '').toString().trim();
+        let bar = document.getElementById('shop-top-announcement-bar');
+
+        if (!enabled || !cleanText) {
+          if (bar) bar.remove();
+          return;
+        }
+
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'shop-top-announcement-bar';
+          bar.className = 'max-w-4xl mx-auto px-3 pt-2.5';
+          const headerEl = document.querySelector('header');
+          const dashEl = document.getElementById('shop-dashboard');
+          if (headerEl && headerEl.parentNode) {
+            headerEl.insertAdjacentElement('afterend', bar);
+          } else if (dashEl) {
+            dashEl.insertBefore(bar, dashEl.firstChild);
+          } else {
+            document.body.insertBefore(bar, document.body.firstChild);
+          }
+        }
+
+        bar.innerHTML =
+          '<div class="bg-amber-50 border-2 border-amber-400 text-amber-950 rounded-2xl px-3.5 py-2.5 shadow-sm text-xs sm:text-sm font-extrabold flex items-start gap-2">' +
+            '<span class="shrink-0">📢</span>' +
+            '<span class="leading-relaxed whitespace-pre-line">' + escText(cleanText) + '</span>' +
+          '</div>';
+      }
+
+      try {
+        const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+        if (cached && cached.enabled && cached.text) {
+          renderShopAnnouncement(true, cached.text);
+        }
+      } catch (e) {}
+
+      if (typeof window.fetch === 'function' && !window.fetch._shopAnnHooked) {
+        const origFetch = window.fetch.bind(window);
+        window.fetch = function(resource, init) {
+          const urlStr = typeof resource === 'string' ? resource : ((resource && resource.url) || '');
+          const promise = origFetch(resource, init);
+          if (urlStr.indexOf('getShopData') !== -1 || urlStr.indexOf('getAppSettings') !== -1) {
+            promise.then(function(res) {
+              if (!res || !res.ok) return;
+              res.clone().json().then(function(data) {
+                if (data && data.appSettings) {
+                  const isOn = data.appSettings.shopAnnouncementEnabled === true;
+                  const txt = (data.appSettings.shopAnnouncementText || '').toString().trim();
+                  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ enabled: isOn, text: txt })); } catch (e) {}
+                  renderShopAnnouncement(isOn, txt);
+                }
+              }).catch(function() {});
+            }).catch(function() {});
+          }
+          return promise;
+        };
+        window.fetch._shopAnnHooked = true;
+      }
+    })();
+  </script>
 </body>
 </html>
