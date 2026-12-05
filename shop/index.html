@@ -119,22 +119,10 @@
     .text-\[11px\] { font-size: 12.5px !important; line-height: 1.35 !important; }
     .text-xs { font-size: 13px !important; line-height: 1.4 !important; }
     .text-sm { font-size: 14.5px !important; line-height: 1.4 !important; }
-    #shop-top-announcement-bar div { font-size: 13.5px !important; line-height: 1.5 !important; padding: 0.5rem 0.75rem !important; }
+    #shop-top-announcement-bar div { font-size: 13.5px !important; line-height: 1.45 !important; padding: 0.5rem 0.75rem !important; }
 
-    /* အကွက် Padding နှင့် အကွာအဝေးများ ကျစ်လစ်စေရန် */
-    .p-4 { padding: 0.75rem !important; }
-    .p-3\.5 { padding: 0.65rem !important; }
-    .p-3 { padding: 0.55rem !important; }
-    .py-3 { padding-top: 0.45rem !important; padding-bottom: 0.45rem !important; }
-    .gap-3 { gap: 0.5rem !important; }
-    .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.65rem !important; }
-    .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem !important; }
-
-    /* Tab ခလုတ် ၃ ခု Screen တစ်ခုတည်းမှာ မပြတ်ဘဲ ကွက်တိပေါ်စေရန် */
-    [id*="tab-"] { padding: 0.45rem 0.55rem !important; font-size: 12.5px !important; white-space: nowrap !important; }
-
-    /* Admin မှ Auto Mute ပိတ်ထားလျှင် အမဲရောင်စာသား လုံးဝပြန်မပေါ်စေရန် */
-    body.mt-quiet-off .mt-quiet-banner-el { display: none !important; }
+    /* Tab ခလုတ်များကိုသာ ကျစ်လစ်စေရန် (Panel များကို မထိပါ) */
+    [id^="tab-btn-"] { padding: 0.4rem 0.6rem !important; font-size: 12.5px !important; white-space: nowrap !important; }
   </style>
 </head>
 <body class="bg-amber-50/40 text-gray-800 min-h-screen">
@@ -204,87 +192,87 @@
     </div>
 
     <!-- ================= SHOP DASHBOARD ================= -->
-    <div id="shop-dashboard" class="hidden space-y-4 transition-all duration-300">
+    <div id="shop-dashboard" class="hidden space-y-2.5 transition-all duration-300">
 
       <!-- Header -->
-      <div class="bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600 text-white p-4 sm:p-5 rounded-2xl shadow-md flex flex-wrap justify-between items-center gap-3">
+      <div class="bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600 text-white p-3 sm:p-4 rounded-2xl shadow-md space-y-2">
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <p class="text-[11px] text-amber-100 font-bold">🏪 MiniTrend Kids — Partner Shop</p>
-            <span class="bg-white/25 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">v2.6</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 mt-0.5">
-            <h2 id="shop-header-name" class="text-lg sm:text-xl font-extrabold truncate">ဆိုင်အမည်</h2>
-            <button type="button" onclick="openAgreementViewModal()" class="bg-white/25 hover:bg-white/35 active:scale-95 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-xl border border-white/30 shadow-sm shrink-0">
+          <div class="flex items-center justify-between gap-1.5">
+            <p class="text-[11px] text-amber-100 font-bold truncate">🏪 MiniTrend Kids — Partner Shop <span class="bg-white/25 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full ml-1">v2.6</span></p>
+            <button type="button" onclick="openAgreementViewModal()" class="bg-white/20 hover:bg-white/30 active:scale-95 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-lg border border-white/30 shrink-0">
               📜 သဘောတူညီချက်
             </button>
           </div>
-          <p id="shop-header-meta" class="text-[11px] text-amber-100 font-bold mt-0.5">ကော်မရှင်: 5% | ဆိုင်ရငွေ: 95%</p>
+          <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 mt-0.5">
+            <h2 id="shop-header-name" class="text-base sm:text-lg font-extrabold truncate">ဆိုင်အမည်</h2>
+            <p id="shop-header-meta" class="text-[11px] text-amber-100 font-bold shrink-0">ကော်မရှင်: 5% | ဆိုင်ရငွေ: 95%</p>
+          </div>
         </div>
         <div class="flex flex-wrap gap-1.5">
-          <button type="button" id="btn-shop-install" onclick="triggerShopInstall()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm">📲 App ဒေါင်းမည်</button>
-          <button type="button" id="btn-shop-store-status" onclick="openShopStatusModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm">🟢 ဆိုင်ဖွင့်/ပိတ်</button>
-          <button type="button" onclick="connectShopFirebase()" id="btn-shop-fcm" class="bg-amber-300 hover:bg-amber-200 text-gray-900 text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm">🔔 Noti ချိတ်မည်</button>
-          <button type="button" onclick="loadShopDashboard(false)" id="btn-shop-refresh" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-2 rounded-xl">🔄 ပြန်စစ်</button>
-          <button type="button" onclick="logoutShop()" class="bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold px-3 py-2 rounded-xl">🔒 ထွက်</button>
+          <button type="button" id="btn-shop-install" onclick="triggerShopInstall()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-xl shadow-sm">📲 App</button>
+          <button type="button" id="btn-shop-store-status" onclick="openShopStatusModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold px-2.5 py-1.5 rounded-xl shadow-sm">🟢 ဆိုင်ဖွင့်/ပိတ်</button>
+          <button type="button" onclick="connectShopFirebase()" id="btn-shop-fcm" class="bg-amber-300 hover:bg-amber-200 text-gray-900 text-xs font-extrabold px-2.5 py-1.5 rounded-xl shadow-sm">🔔 Noti ချိတ်မည်</button>
+          <button type="button" onclick="loadShopDashboard(false)" id="btn-shop-refresh" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl">🔄 ပြန်စစ်</button>
+          <button type="button" onclick="logoutShop()" class="bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl">🔒 ထွက်</button>
         </div>
+      </div>
 
       <!-- AUTO MUTE QUIET HOURS BANNER -->
-      <div id="shop-quiet-banner" class="hidden bg-slate-900 text-amber-200 border-2 border-slate-700 rounded-2xl px-3.5 py-2.5 text-xs font-bold flex items-center gap-2.5 shadow-sm">
-        <span class="text-lg shrink-0">🌙</span>
-        <div id="shop-quiet-banner-text" class="leading-relaxed">
+      <div id="shop-quiet-banner" class="hidden bg-slate-900 text-amber-200 border border-slate-700 rounded-2xl px-3 py-2 text-xs font-bold flex items-center gap-2 shadow-sm">
+        <span class="text-base shrink-0">🌙</span>
+        <div id="shop-quiet-banner-text" class="leading-snug min-w-0">
           <p class="font-extrabold text-white">ညဘက် Auto Mute ဖွင့်ထားပါသည် (ညနေ ၆:၀၀ မှ နံနက် ၈:၀၀)</p>
           <p class="text-[11px] text-slate-300">ယခုအချိန်အတွင်း Notification အသံပိတ်ထားမည်ဖြစ်ပြီး ညကဝင်ထားသော အော်ဒါများကို နံနက် ၈:၀၀ နာရီတွင် စုပေါင်းအကြောင်းကြားပေးပါမည်။</p>
         </div>
       </div>
 
       <!-- SHOP OPEN / CLOSED STATUS BANNER -->
-      <div id="shop-store-status-banner" class="hidden rounded-2xl px-3.5 py-2.5 text-xs font-bold shadow-sm"></div>
+      <div id="shop-store-status-banner" class="hidden rounded-2xl px-3 py-2 text-xs font-bold shadow-sm"></div>
 
       <!-- PROHIBITED ITEM STRIKE WARNING BANNER -->
-      <div id="shop-strike-warning-banner" class="hidden bg-red-600 text-white rounded-2xl px-3.5 py-2.5 text-xs font-bold shadow-sm"></div>
+      <div id="shop-strike-warning-banner" class="hidden bg-red-600 text-white rounded-2xl px-3 py-2 text-xs font-bold shadow-sm"></div>
 
-      <!-- 3 Stat Cards -->
-      <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
-        <button type="button" onclick="switchShopTab('orders')" class="bg-white border-2 border-amber-200 p-3 rounded-2xl shadow-sm text-center hover:border-amber-400 transition">
-          <p class="text-[11px] font-bold text-gray-500">📦 အော်ဒါများ</p>
-          <p id="stat-active-orders" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
-          <p id="stat-picked-count" class="text-[10px] font-bold text-emerald-600 mt-0.5"></p>
+      <!-- 3 Stat Cards (Compact) -->
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" onclick="switchShopTab('orders')" class="bg-white border border-amber-200 p-2 rounded-xl shadow-sm text-center hover:border-amber-400 transition">
+          <p class="text-[10px] font-bold text-gray-500 truncate">📦 အော်ဒါများ</p>
+          <p id="stat-active-orders" class="text-xl font-extrabold text-amber-600 leading-tight mt-0.5">0</p>
+          <p id="stat-picked-count" class="text-[10px] font-bold text-emerald-600 truncate"></p>
         </button>
-        <button type="button" onclick="switchShopTab('returns')" class="bg-white border-2 border-red-200 p-3 rounded-2xl shadow-sm text-center hover:border-red-400 transition">
-          <p class="text-[11px] font-bold text-gray-500">🔄 Cancel/Return</p>
-          <p id="stat-returns-count" class="text-2xl font-extrabold text-red-600 mt-1">0</p>
-          <p id="stat-returns-pending" class="text-[10px] font-bold text-red-500 mt-0.5"></p>
+        <button type="button" onclick="switchShopTab('returns')" class="bg-white border border-red-200 p-2 rounded-xl shadow-sm text-center hover:border-red-400 transition">
+          <p class="text-[10px] font-bold text-gray-500 truncate">🔄 Cancel/Return</p>
+          <p id="stat-returns-count" class="text-xl font-extrabold text-red-600 leading-tight mt-0.5">0</p>
+          <p id="stat-returns-pending" class="text-[10px] font-bold text-red-500 truncate"></p>
         </button>
-        <button type="button" onclick="switchShopTab('payouts')" class="bg-emerald-600 text-white p-3 rounded-2xl shadow-sm text-center hover:bg-emerald-700 transition">
-          <p id="stat-unpaid-label" class="text-[11px] font-bold text-emerald-100">💰 ရရန်ကျန် (95%)</p>
-          <p id="stat-unpaid-total" class="text-base sm:text-xl font-extrabold mt-1.5">0 Ks</p>
-          <p class="text-[10px] text-emerald-100 mt-0.5">ငွေစာရင်းကြည့်ရန်</p>
+        <button type="button" onclick="switchShopTab('payouts')" class="bg-emerald-600 text-white p-2 rounded-xl shadow-sm text-center hover:bg-emerald-700 transition">
+          <p id="stat-unpaid-label" class="text-[10px] font-bold text-emerald-100 truncate">💰 ရရန်ကျန် (95%)</p>
+          <p id="stat-unpaid-total" class="text-sm sm:text-lg font-extrabold leading-tight mt-1 truncate">0 Ks</p>
+          <p class="text-[10px] text-emerald-100 truncate">ငွေစာရင်းကြည့်ရန်</p>
         </button>
       </div>
 
       <!-- 5 Navigation Tabs -->
-      <div class="flex gap-1.5 overflow-x-auto no-scrollbar bg-white p-1.5 rounded-2xl border border-amber-200 shadow-sm">
-        <button type="button" onclick="switchShopTab('orders')" id="tab-btn-orders" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-amber-600 text-white shadow-sm transition shrink-0">
-          📦 အော်ဒါ <span id="tab-badge-orders" class="ml-0.5 bg-white/25 px-1.5 py-0.5 rounded-full text-[10px]">0</span>
+      <div class="flex gap-1 overflow-x-auto no-scrollbar bg-white p-1 rounded-xl border border-amber-200 shadow-sm">
+        <button type="button" onclick="switchShopTab('orders')" id="tab-btn-orders" class="py-1.5 px-2.5 rounded-lg text-xs font-extrabold bg-amber-600 text-white shadow-sm transition shrink-0">
+          📦 အော်ဒါ <span id="tab-badge-orders" class="ml-0.5 bg-white/25 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
         </button>
-        <button type="button" onclick="switchShopTab('mystock')" id="tab-btn-mystock" class="py-2.5 px-3 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 transition shrink-0">
-          📊 မိမိ Stock (+/-) <span id="tab-badge-mystock" class="ml-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded-full text-[10px]">0</span>
+        <button type="button" onclick="switchShopTab('mystock')" id="tab-btn-mystock" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-100 transition shrink-0">
+          📊 မိမိ Stock (+/-) <span id="tab-badge-mystock" class="ml-0.5 bg-blue-100 text-blue-800 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
         </button>
-        <button type="button" onclick="switchShopTab('restock')" id="tab-btn-restock" class="py-2.5 px-3 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 transition shrink-0">
+        <button type="button" onclick="switchShopTab('restock')" id="tab-btn-restock" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-100 transition shrink-0">
           📥 Stock ပို့ရန်
         </button>
-        <button type="button" onclick="switchShopTab('returns')" id="tab-btn-returns" class="py-2.5 px-3 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 transition shrink-0">
-          🔄 Cancel/Return <span id="tab-badge-returns" class="ml-0.5 bg-red-100 text-red-700 px-1.5 py-0.5 rounded-full text-[10px]">0</span>
+        <button type="button" onclick="switchShopTab('returns')" id="tab-btn-returns" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-100 transition shrink-0">
+          🔄 Cancel/Return <span id="tab-badge-returns" class="ml-0.5 bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full text-[10px]">0</span>
         </button>
-        <button type="button" onclick="switchShopTab('payouts')" id="tab-btn-payouts" class="py-2.5 px-3 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 transition shrink-0">
+        <button type="button" onclick="switchShopTab('payouts')" id="tab-btn-payouts" class="py-1.5 px-2.5 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-100 transition shrink-0">
           💰 95% စာရင်း
         </button>
       </div>
 
       <!-- TAB 1: ACTIVE ORDERS -->
-      <div id="tab-panel-orders" class="space-y-3">
-        <div class="bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2 text-[11px] font-extrabold text-amber-900 flex justify-between items-center">
+      <div id="tab-panel-orders" class="space-y-2.5">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 text-[11px] font-extrabold text-amber-900 flex flex-wrap justify-between items-center gap-x-2 gap-y-0.5">
           <span>📋 MiniTrend Kids မှ တစ်နေ့တာရောင်းရသော အော်ဒါများ</span>
           <span class="text-[10px] text-amber-700">ထုပ်ပိုးပြီးလျှင် ခလုတ်နှိပ်ပါ</span>
         </div>
@@ -712,12 +700,20 @@
     let currentShopInfo = null;
     let shopPromoOverridesMap = {};
     let shopPromoTargetName = '';
-    let shopCentralConfig = {
-      adminPhone: '09-942739543',
-      shopQuietStartHour: 18,
-      shopQuietEndHour: 8,
-      promoOverrides: {}
-    };
+    let shopCentralConfig = (() => {
+      const def = {
+        adminPhone: '09-942739543',
+        shopQuietStartHour: 18,
+        shopQuietEndHour: 8,
+        autoShopQuietMuteEnabled: true,
+        promoOverrides: {}
+      };
+      try {
+        const cached = JSON.parse(localStorage.getItem('mt_shop_quiet_cfg_v1') || 'null');
+        if (cached && typeof cached === 'object') return { ...def, ...cached };
+      } catch (e) {}
+      return def;
+    })();
     window.__shopImgMap = {};
 
     const MAX_RESTOCK_PHOTOS = 3;
@@ -791,6 +787,14 @@
           <p class="text-[11px] text-slate-300">ယခုအချိန်အတွင်း Notification အသံပိတ်ထားမည်ဖြစ်ပြီး ညကဝင်ထားသော အော်ဒါများကို ${formatHourLabelMMT(endH)} နာရီတွင် စုပေါင်းအကြောင်းကြားပေးပါမည်။</p>
         `;
       }
+
+      try {
+        localStorage.setItem('mt_shop_quiet_cfg_v1', JSON.stringify({
+          autoShopQuietMuteEnabled: shopCentralConfig.autoShopQuietMuteEnabled !== false,
+          shopQuietStartHour: shopCentralConfig.shopQuietStartHour,
+          shopQuietEndHour: shopCentralConfig.shopQuietEndHour
+        }));
+      } catch (e) {}
 
       updateQuietHoursBanner();
       renderMyStockHistory();
@@ -907,6 +911,7 @@
 
     // ==================== MYANMAR TIME AUTO MUTE ====================
     function isShopQuietHoursMMT() {
+      if (shopCentralConfig.autoShopQuietMuteEnabled === false) return false;
       const mmDate = new Date(Date.now() + (6.5 * 60 * 60 * 1000));
       const hr = mmDate.getUTCHours();
       const startH = !isNaN(parseInt(shopCentralConfig.shopQuietStartHour, 10))
@@ -923,6 +928,10 @@
     function updateQuietHoursBanner(serverFlag) {
       const banner = document.getElementById('shop-quiet-banner');
       if (!banner) return;
+      if (shopCentralConfig.autoShopQuietMuteEnabled === false) {
+        banner.classList.add('hidden');
+        return;
+      }
       const isQuiet = (typeof serverFlag === 'boolean') ? serverFlag : isShopQuietHoursMMT();
       banner.classList.toggle('hidden', !isQuiet);
     }
@@ -2085,14 +2094,14 @@
           if (!isPicked) {
             if (isPacked) {
               packActionHtml = `
-                <div class="bg-teal-50 border border-teal-200 text-teal-800 rounded-xl px-3 py-2 text-xs font-extrabold flex justify-between items-center gap-2">
+                <div class="bg-teal-50 border border-teal-200 text-teal-800 rounded-xl px-2.5 py-1.5 text-xs font-extrabold flex flex-wrap justify-between items-center gap-x-2 gap-y-0.5">
                   <span>✅ ထုပ်ပိုးပြီး (Admin ထံ အကြောင်းကြားပြီး)</span>
-                  ${o.shopPackedAt ? `<span class="text-[10px] font-bold text-teal-700 shrink-0">⏰ ${escapeHtml(o.shopPackedAt)}</span>` : ''}
+                  ${o.shopPackedAt ? `<span class="text-[10px] font-bold text-teal-700">⏰ ${escapeHtml(o.shopPackedAt)}</span>` : ''}
                 </div>
               `;
             } else {
               packActionHtml = `
-                <button type="button" onclick="markOrderPacked('${escapeHtml(o.orderId)}', this)" class="w-full bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition">
+                <button type="button" onclick="markOrderPacked('${escapeHtml(o.orderId)}', this)" class="w-full bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-extrabold py-2 rounded-xl text-xs shadow-sm transition">
                   📦 ထုပ်ပိုးပြီး (Admin ထံ အကြောင်းကြားမည်)
                 </button>
               `;
@@ -2104,16 +2113,16 @@
           const oPayout = oGross > 0 ? Math.max(0, oGross - oComm) : Number(o.payout || 0);
 
           return `
-            <div class="rounded-2xl border-2 ${borderCls} p-3.5 shadow-sm space-y-2.5">
-              <div class="flex flex-wrap justify-between items-center gap-1.5">
-                <div>
+            <div class="rounded-2xl border-2 ${borderCls} p-2.5 shadow-sm space-y-2 overflow-hidden">
+              <div class="flex flex-wrap justify-between items-center gap-1">
+                <div class="flex flex-wrap items-center gap-x-1.5">
                   <span class="font-extrabold text-sm text-gray-900">🧾 ${escapeHtml(o.orderId)}</span>
-                  <span class="text-[11px] text-gray-500 ml-1.5">⏰ ${escapeHtml(o.dateTime)}</span>
+                  <span class="text-[11px] text-gray-500">⏰ ${escapeHtml(o.dateTime)}</span>
                 </div>
                 ${statusBadge}
               </div>
-              <div class="space-y-2">${itemsHtml}</div>
-              <div class="bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-2 flex flex-wrap justify-between items-center gap-2 text-xs">
+              <div class="space-y-1.5">${itemsHtml}</div>
+              <div class="bg-amber-50/70 border border-amber-200 rounded-xl px-2.5 py-1.5 flex flex-wrap justify-between items-center gap-x-2 gap-y-0.5 text-xs">
                 <span class="text-gray-700 font-bold">ပစ္စည်းတန်ဖိုး: ${oGross.toLocaleString()} Ks <span class="text-gray-500">(-${shopRates.comm}%: ${oComm.toLocaleString()})</span></span>
                 <span class="font-extrabold text-emerald-700">💰 ဆိုင်ရမည့်ငွေ (${shopRates.payout}%): ${oPayout.toLocaleString()} Ks</span>
               </div>
@@ -2928,12 +2937,9 @@
         if (!bar) {
           bar = document.createElement('div');
           bar.id = 'shop-top-announcement-bar';
-          bar.className = 'max-w-4xl mx-auto px-3 pt-2.5';
-          const headerEl = document.querySelector('header');
+          bar.className = 'w-full';
           const dashEl = document.getElementById('shop-dashboard');
-          if (headerEl && headerEl.parentNode) {
-            headerEl.insertAdjacentElement('afterend', bar);
-          } else if (dashEl) {
+          if (dashEl) {
             dashEl.insertBefore(bar, dashEl.firstChild);
           } else {
             document.body.insertBefore(bar, document.body.firstChild);
@@ -2941,7 +2947,7 @@
         }
 
         bar.innerHTML =
-          '<div class="bg-amber-50 border-2 border-amber-400 text-amber-950 rounded-2xl px-3.5 py-2.5 shadow-sm text-xs sm:text-sm font-extrabold flex items-start gap-2">' +
+          '<div class="bg-amber-50 border-2 border-amber-400 text-amber-950 rounded-2xl px-3 py-2 shadow-sm text-xs font-extrabold flex items-start gap-2">' +
             '<span class="shrink-0">📢</span>' +
             '<span class="leading-relaxed whitespace-pre-line">' + escText(cleanText) + '</span>' +
           '</div>';
@@ -2968,14 +2974,6 @@
                   const txt = (data.appSettings.shopAnnouncementText || '').toString().trim();
                   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ enabled: isOn, text: txt })); } catch (e) {}
                   renderShopAnnouncement(isOn, txt);
-
-                  const quietDisabled = (data.appSettings.autoShopQuietMuteEnabled === false) || (data.isQuietHours === false);
-                  document.body.classList.toggle('mt-quiet-off', quietDisabled);
-                  document.querySelectorAll('div').forEach(function(el) {
-                    if (el.children.length <= 4 && el.textContent && el.textContent.indexOf('ညဘက် Auto Mute ဖွင့်ထားပါသည်') !== -1) {
-                      el.classList.add('mt-quiet-banner-el');
-                    }
-                  });
                 }
               }).catch(function() {});
             }).catch(function() {});
