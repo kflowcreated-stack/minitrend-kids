@@ -1379,10 +1379,18 @@
               <div class="space-y-1.5">
                 <label class="flex items-center gap-2 cursor-pointer select-none">
                   <input type="checkbox" id="cs-ann-enabled" class="w-4 h-4 accent-amber-600 rounded">
-                  <span class="text-[11px] font-extrabold text-amber-900">📢 ထိပ်ဆုံး ကြေညာစာတန်း ဖွင့်မည်</span>
+                  <span class="text-[11px] font-extrabold text-amber-900">📢 ဝယ်သူ App ထိပ်ဆုံး ကြေညာစာတန်း ဖွင့်မည်</span>
                 </label>
                 <input type="text" id="cs-ann-text" placeholder="ဥပမာ - မိုးရွာနေ၍ ပို့ဆောင်ချိန် အနည်းငယ်နောက်ကျနိုင်ပါသည်" class="w-full border border-amber-300 rounded-xl px-3 py-2 bg-white font-bold">
               </div>
+            </div>
+
+            <div class="bg-orange-50/70 border border-orange-200 rounded-2xl p-3 space-y-1.5">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="cs-shop-ann-enabled" class="w-4 h-4 accent-orange-600 rounded">
+                <span class="text-[11px] font-extrabold text-orange-900">🏪 Shop App ထိပ်ဆုံး ကြေညာစာတန်း ဖွင့်မည် (ချိတ်ဆက်ဆိုင်များသာ မြင်ရမည်)</span>
+              </label>
+              <input type="text" id="cs-shop-ann-text" placeholder="ဥပမာ - ယနေ့ ညနေ ၅ နာရီမတိုင်မီ အော်ဒါများ ထုပ်ပိုးပေးထားပါရန်..." class="w-full border border-orange-300 rounded-xl px-3 py-2 bg-white font-bold">
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-blue-50/60 border border-blue-200 rounded-2xl p-3">
@@ -1819,6 +1827,8 @@
       maintenanceMessage: 'ဆိုင်ခဏပိတ်ထားပါသည် — မကြာမီ ပြန်လည်ဖွင့်လှစ်ပေးပါမည် 💝',
       announcementEnabled: false,
       announcementText: '',
+      shopAnnouncementEnabled: false,
+      shopAnnouncementText: '',
       visitLogEnabled: false,
       customerCancelMinutes: 1,
       luckyDrawMinOrder: 20000,
@@ -2024,6 +2034,8 @@
       setVal('cs-maint-msg', st.maintenanceMessage || '');
       setChk('cs-ann-enabled', st.announcementEnabled === true);
       setVal('cs-ann-text', st.announcementText || '');
+      setChk('cs-shop-ann-enabled', st.shopAnnouncementEnabled === true);
+      setVal('cs-shop-ann-text', st.shopAnnouncementText || '');
       setChk('cs-visit-log', st.visitLogEnabled === true);
       setChk('cs-hide-soldout', st.hideSoldOutProducts === true);
       setVal('cs-cancel-mins', String(st.customerCancelMinutes !== undefined ? st.customerCancelMinutes : 1));
@@ -2066,6 +2078,8 @@
         maintenanceMessage: (document.getElementById('cs-maint-msg')?.value || '').trim(),
         announcementEnabled: !!document.getElementById('cs-ann-enabled')?.checked,
         announcementText: (document.getElementById('cs-ann-text')?.value || '').trim(),
+        shopAnnouncementEnabled: !!document.getElementById('cs-shop-ann-enabled')?.checked,
+        shopAnnouncementText: (document.getElementById('cs-shop-ann-text')?.value || '').trim(),
         visitLogEnabled: !!document.getElementById('cs-visit-log')?.checked,
         hideSoldOutProducts: !!document.getElementById('cs-hide-soldout')?.checked,
         customerCancelMinutes: Math.max(0, parseInt(document.getElementById('cs-cancel-mins')?.value, 10) || 0),
