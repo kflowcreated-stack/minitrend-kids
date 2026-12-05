@@ -1348,7 +1348,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-amber-50/60 border border-amber-200 rounded-2xl p-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-amber-50/60 border border-amber-200 rounded-2xl p-3">
               <div>
                 <label class="block text-[11px] font-extrabold text-amber-950 mb-1">📞 Admin ဖုန်းနံပါတ်</label>
                 <input type="text" id="cs-admin-phone" class="w-full border border-amber-300 rounded-xl px-3 py-2 bg-white font-bold">
@@ -1356,14 +1356,6 @@
               <div>
                 <label class="block text-[11px] font-extrabold text-amber-950 mb-1">📊 မူလကော်မရှင် (%)</label>
                 <input type="number" id="cs-commission-rate" min="0" max="50" step="0.5" class="w-full border border-amber-300 rounded-xl px-3 py-2 bg-white font-extrabold">
-              </div>
-              <div>
-                <label class="block text-[11px] font-extrabold text-amber-950 mb-1">🌙 Auto Mute စချိန် (0-23)</label>
-                <input type="number" id="cs-quiet-start" min="0" max="23" class="w-full border border-amber-300 rounded-xl px-3 py-2 bg-white font-bold">
-              </div>
-              <div>
-                <label class="block text-[11px] font-extrabold text-amber-950 mb-1">🌅 Auto Mute ပြီးချိန် (0-23)</label>
-                <input type="number" id="cs-quiet-end" min="0" max="23" class="w-full border border-amber-300 rounded-xl px-3 py-2 bg-white font-bold">
               </div>
             </div>
 
@@ -1495,13 +1487,25 @@
                 <p class="text-[11px] text-gray-600 mt-0.5">🔥 လက်ကျန်နည်းနေပြီ နှင့် ✨ တွဲဖက်ဝယ်ယူနိုင်သော ပစ္စည်းများ Auto ပြပေးမည်</p>
               </div>
             </label>
-            <label class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-slate-200 bg-slate-50/70 cursor-pointer">
-              <input type="checkbox" id="auto-sw-quiet" onchange="saveAutoSystemSwitches()" class="w-4 h-4 mt-0.5 accent-slate-700 rounded">
-              <div>
-                <p class="font-extrabold text-gray-900">🌙 Shop App ညဘက် Auto Mute</p>
-                <p class="text-[11px] text-gray-600 mt-0.5">ညနေ ၆:၀၀ မှ နံနက် ၈:၀၀ အတွင်း Shop Noti အသံပိတ်ပြီး မနက် ၈:၀၀ မှ စုပို့မည်</p>
+            <div class="p-3 rounded-xl border-2 border-slate-200 bg-slate-50/70 space-y-2">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="checkbox" id="auto-sw-quiet" onchange="saveAutoSystemSwitches()" class="w-4 h-4 mt-0.5 accent-slate-700 rounded">
+                <div>
+                  <p class="font-extrabold text-gray-900">🌙 Shop App ညဘက် Auto Mute</p>
+                  <p class="text-[11px] text-gray-600 mt-0.5">သတ်မှတ်ချိန်အတွင်း Shop Noti အသံပိတ်ပြီး မနက်မှ စုပို့မည်</p>
+                </div>
+              </label>
+              <div class="grid grid-cols-2 gap-2 pt-1 pl-6">
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-700 mb-0.5">🌙 စချိန် (0-23 နာရီ)</label>
+                  <input type="number" id="cs-quiet-start" min="0" max="23" onchange="saveAutoSystemSwitches()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-bold text-xs">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-extrabold text-slate-700 mb-0.5">🌅 ပြီးချိန် (0-23 နာရီ)</label>
+                  <input type="number" id="cs-quiet-end" min="0" max="23" onchange="saveAutoSystemSwitches()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-bold text-xs">
+                </div>
               </div>
-            </label>
+            </div>
           </div>
 
           <div class="pt-2 border-t border-indigo-100 space-y-2">
@@ -8329,6 +8333,8 @@
         autoDuplicateAlertEnabled: !!document.getElementById('auto-sw-duplicate')?.checked,
         autoPromoExtrasEnabled: !!document.getElementById('auto-sw-promo')?.checked,
         autoShopQuietMuteEnabled: !!document.getElementById('auto-sw-quiet')?.checked,
+        shopQuietStartHour: Math.min(23, Math.max(0, parseInt(document.getElementById('cs-quiet-start')?.value, 10) || 18)),
+        shopQuietEndHour: Math.min(23, Math.max(0, parseInt(document.getElementById('cs-quiet-end')?.value, 10) || 8)),
         outfitBoardEnabled: !!document.getElementById('feat-sw-outfit')?.checked,
         luckyDrawEnabled: !!document.getElementById('feat-sw-luckydraw')?.checked
       };
