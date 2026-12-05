@@ -114,12 +114,27 @@
     .noti-slide-in { animation: slideDownNoti 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
   </style>
 <style>
-    /* Shop App စာလုံးအရွယ်အစား ပိုကြည်လင်ပြီး ဖတ်ရလွယ်စေရန် */
-    .text-\[9px\], .text-\[10px\] { font-size: 12px !important; line-height: 1.45 !important; }
-    .text-\[11px\] { font-size: 13.5px !important; line-height: 1.45 !important; }
-    .text-xs { font-size: 14px !important; line-height: 1.5 !important; }
-    .text-sm { font-size: 15.5px !important; line-height: 1.5 !important; }
-    #shop-top-announcement-bar div { font-size: 14.5px !important; line-height: 1.6 !important; }
+    /* Shop App စာလုံးကြည်လင်ပြီး အကွက်များ ကျစ်လစ်စေရန် */
+    .text-\[9px\], .text-\[10px\] { font-size: 11.5px !important; line-height: 1.35 !important; }
+    .text-\[11px\] { font-size: 12.5px !important; line-height: 1.35 !important; }
+    .text-xs { font-size: 13px !important; line-height: 1.4 !important; }
+    .text-sm { font-size: 14.5px !important; line-height: 1.4 !important; }
+    #shop-top-announcement-bar div { font-size: 13.5px !important; line-height: 1.5 !important; padding: 0.5rem 0.75rem !important; }
+
+    /* အကွက် Padding နှင့် အကွာအဝေးများ ကျစ်လစ်စေရန် */
+    .p-4 { padding: 0.75rem !important; }
+    .p-3\.5 { padding: 0.65rem !important; }
+    .p-3 { padding: 0.55rem !important; }
+    .py-3 { padding-top: 0.45rem !important; padding-bottom: 0.45rem !important; }
+    .gap-3 { gap: 0.5rem !important; }
+    .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.65rem !important; }
+    .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem !important; }
+
+    /* Tab ခလုတ် ၃ ခု Screen တစ်ခုတည်းမှာ မပြတ်ဘဲ ကွက်တိပေါ်စေရန် */
+    [id*="tab-"] { padding: 0.45rem 0.55rem !important; font-size: 12.5px !important; white-space: nowrap !important; }
+
+    /* Admin မှ Auto Mute ပိတ်ထားလျှင် အမဲရောင်စာသား လုံးဝပြန်မပေါ်စေရန် */
+    body.mt-quiet-off .mt-quiet-banner-el { display: none !important; }
   </style>
 </head>
 <body class="bg-amber-50/40 text-gray-800 min-h-screen">
@@ -2953,6 +2968,14 @@
                   const txt = (data.appSettings.shopAnnouncementText || '').toString().trim();
                   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ enabled: isOn, text: txt })); } catch (e) {}
                   renderShopAnnouncement(isOn, txt);
+
+                  const quietDisabled = (data.appSettings.autoShopQuietMuteEnabled === false) || (data.isQuietHours === false);
+                  document.body.classList.toggle('mt-quiet-off', quietDisabled);
+                  document.querySelectorAll('div').forEach(function(el) {
+                    if (el.children.length <= 4 && el.textContent && el.textContent.indexOf('ညဘက် Auto Mute ဖွင့်ထားပါသည်') !== -1) {
+                      el.classList.add('mt-quiet-banner-el');
+                    }
+                  });
                 }
               }).catch(function() {});
             }).catch(function() {});
