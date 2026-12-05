@@ -233,6 +233,20 @@
       </div>
     </div>
 
+    <div id="cust-announcement-bar" class="hidden max-w-5xl mx-auto px-3.5 pt-2">
+      <div class="bg-amber-50 border-2 border-amber-300 text-amber-950 rounded-2xl px-3.5 py-2 shadow-sm text-xs font-extrabold flex items-center gap-2">
+        <span>📢</span>
+        <span id="cust-announcement-text" class="leading-relaxed"></span>
+      </div>
+    </div>
+
+    <div id="cust-maintenance-banner" class="hidden max-w-5xl mx-auto px-3.5 pt-2.5">
+      <div class="bg-red-50 border-2 border-red-400 text-red-900 rounded-2xl px-4 py-3 shadow-sm text-xs sm:text-sm font-extrabold text-center space-y-1">
+        <p>🚧 အရေးပေါ် အသိပေးချက် (အော်ဒါလက်ခံမှု ခေတ္တပိတ်ထားပါသည်)</p>
+        <p id="cust-maintenance-text" class="text-xs font-bold text-red-800"></p>
+      </div>
+    </div>
+
     <div id="customer-tracking-banner" class="hidden max-w-5xl mx-auto px-3.5 pt-3"></div>
 
     <main class="max-w-5xl mx-auto px-3.5 py-3.5">
@@ -1353,6 +1367,66 @@
               </div>
             </div>
 
+            <!-- TOP 5 CONTROLS: MAINTENANCE / ANNOUNCEMENT / VISIT LOG / CANCEL / LUCKY DRAW / SOLD OUT / AGREEMENT -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-red-50/60 border border-red-200 rounded-2xl p-3">
+              <div class="space-y-1.5">
+                <label class="flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" id="cs-maint-enabled" class="w-4 h-4 accent-red-600 rounded">
+                  <span class="text-[11px] font-extrabold text-red-800">🚧 Maintenance Mode (အော်ဒါလက်ခံမှု ခေတ္တပိတ်မည်)</span>
+                </label>
+                <input type="text" id="cs-maint-msg" placeholder="ဥပမာ - သင်္ကြန်ပိတ်ရက်မို့ ဧပြီ ၁၇ မှ ပြန်ဖွင့်ပါမည်" class="w-full border border-red-300 rounded-xl px-3 py-2 bg-white font-bold">
+              </div>
+              <div class="space-y-1.5">
+                <label class="flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" id="cs-ann-enabled" class="w-4 h-4 accent-amber-600 rounded">
+                  <span class="text-[11px] font-extrabold text-amber-900">📢 ထိပ်ဆုံး ကြေညာစာတန်း ဖွင့်မည်</span>
+                </label>
+                <input type="text" id="cs-ann-text" placeholder="ဥပမာ - မိုးရွာနေ၍ ပို့ဆောင်ချိန် အနည်းငယ်နောက်ကျနိုင်ပါသည်" class="w-full border border-amber-300 rounded-xl px-3 py-2 bg-white font-bold">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-blue-50/60 border border-blue-200 rounded-2xl p-3">
+              <label class="flex items-center gap-2 bg-white border border-blue-200 rounded-xl px-3 py-2 cursor-pointer select-none">
+                <input type="checkbox" id="cs-visit-log" class="w-4 h-4 accent-blue-600 rounded shrink-0">
+                <span class="text-[11px] font-extrabold text-blue-950">👀 Visit Log ဖွင့်မည် <span class="font-bold text-gray-500 block text-[10px]">(Boost ချိန် ပိတ်ထားပါ)</span></span>
+              </label>
+              <label class="flex items-center gap-2 bg-white border border-blue-200 rounded-xl px-3 py-2 cursor-pointer select-none">
+                <input type="checkbox" id="cs-hide-soldout" class="w-4 h-4 accent-pink-600 rounded shrink-0">
+                <span class="text-[11px] font-extrabold text-gray-900">🙈 ကုန်ပြီ (Sold Out) ဖျောက်မည် <span class="font-bold text-gray-500 block text-[10px]">(ဝယ်သူ App တွင် မပြတော့ပါ)</span></span>
+              </label>
+              <div>
+                <label class="block text-[11px] font-extrabold text-blue-950 mb-1">❌ ဝယ်သူ Cancel လုပ်ခွင့် အချိန်</label>
+                <select id="cs-cancel-mins" class="w-full border border-blue-300 rounded-xl px-3 py-2 bg-white font-extrabold">
+                  <option value="0">🚫 ပိတ်ထားမည် (Cancel ခွင့်မပေး)</option>
+                  <option value="1">⏱️ ၁ မိနစ်</option>
+                  <option value="5">⏱️ ၅ မိနစ်</option>
+                  <option value="15">⏱️ ၁၅ မိနစ်</option>
+                  <option value="30">⏱️ ၃၀ မိနစ်</option>
+                  <option value="60">⏱️ ၁ နာရီ (၆၀ မိနစ်)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-purple-50/60 border border-purple-200 rounded-2xl p-3">
+              <div>
+                <label class="block text-[11px] font-extrabold text-purple-950 mb-1">🎡 ကံစမ်းမဲ Deli Free အနည်းဆုံးငွေ (Ks)</label>
+                <input type="number" id="cs-ld-min" min="0" step="1000" placeholder="20000" class="w-full border border-purple-300 rounded-xl px-3 py-2 bg-white font-extrabold text-purple-800">
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold text-purple-950 mb-1">🔄 ပြန်လှည့်ခွင့် ကြားရက် (ရက်)</label>
+                <input type="number" id="cs-ld-cooldown" min="1" max="30" placeholder="7" class="w-full border border-purple-300 rounded-xl px-3 py-2 bg-white font-extrabold">
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold text-purple-950 mb-1">⏳ ပေါက်ဆု Token သက်တမ်း (ရက်)</label>
+                <input type="number" id="cs-ld-ttl" min="1" max="30" placeholder="3" class="w-full border border-purple-300 rounded-xl px-3 py-2 bg-white font-extrabold">
+              </div>
+            </div>
+
+            <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3 space-y-1">
+              <label class="block text-[11px] font-extrabold text-gray-800">📝 ချိတ်ဆက်ဆိုင် သဘောတူညီချက် စာသား (Shop Agreement Text — မထည့်ပါက Default သုံးမည်)</label>
+              <textarea id="cs-shop-agreement" rows="3" placeholder="ဆိုင်ရှင်များ ပထမဆုံး Login ဝင်ချိန် ဖတ်ရှုသဘောတူရမည့် စည်းကမ်းချက်စာသား..." class="w-full border border-gray-300 rounded-xl px-3 py-2 bg-white text-xs"></textarea>
+            </div>
+
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <p id="cs-last-updated" class="text-[11px] text-gray-500 font-bold"></p>
               <button type="submit" id="btn-save-central-settings" class="bg-pink-600 hover:bg-pink-700 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs shadow-sm">
@@ -1741,6 +1815,17 @@
       autoDuplicateAlertEnabled: true,
       autoPromoExtrasEnabled: true,
       autoShopQuietMuteEnabled: true,
+      maintenanceMode: false,
+      maintenanceMessage: 'ဆိုင်ခဏပိတ်ထားပါသည် — မကြာမီ ပြန်လည်ဖွင့်လှစ်ပေးပါမည် 💝',
+      announcementEnabled: false,
+      announcementText: '',
+      visitLogEnabled: false,
+      customerCancelMinutes: 1,
+      luckyDrawMinOrder: 20000,
+      luckyDrawCooldownDays: 7,
+      luckyDrawTokenTtlDays: 3,
+      hideSoldOutProducts: false,
+      shopAgreementText: '',
       outfitBoardEnabled: false,
       luckyDrawEnabled: false,
       disabledProducts: {},
@@ -1794,6 +1879,21 @@
       } catch (e) {}
     }
 
+    function maybeLogCustomerVisit() {
+      if (APP_ROLE === 'admin' || centralSettings.visitLogEnabled !== true) return;
+      if (sessionStorage.getItem('mt_visit_logged')) return;
+      sessionStorage.setItem('mt_visit_logged', '1');
+      fetch(APPS_SCRIPT_URL, {
+        method: 'POST', mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'visit',
+          device: isIOSDevice() ? 'iPhone/iPad' : (/Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop'),
+          mode: isStandaloneApp() ? 'App' : 'Browser'
+        })
+      }).catch(() => {});
+    }
+
     function applyCentralSettingsToUi(st) {
       if (!st || typeof st !== 'object') return;
       centralSettings = { ...centralSettings, ...st };
@@ -1820,6 +1920,52 @@
       const cartFeeEl = document.getElementById('cart-delivery-fee-label');
       if (cartFeeEl) cartFeeEl.innerText = `${DELIVERY_FEE_FLAT.toLocaleString()} ကျပ်`;
 
+      // (1) Announcement Bar & Maintenance Mode UI + Checkout Guard
+      const annBar = document.getElementById('cust-announcement-bar');
+      const annTextEl = document.getElementById('cust-announcement-text');
+      const annText = (centralSettings.announcementText || '').toString().trim();
+      if (annBar && annTextEl) {
+        if (centralSettings.announcementEnabled === true && annText) {
+          annTextEl.innerText = annText;
+          annBar.classList.remove('hidden');
+        } else {
+          annBar.classList.add('hidden');
+        }
+      }
+
+      const maintBanner = document.getElementById('cust-maintenance-banner');
+      const maintTextEl = document.getElementById('cust-maintenance-text');
+      const isMaint = centralSettings.maintenanceMode === true;
+      const maintMsg = (centralSettings.maintenanceMessage || 'ဆိုင်ခဏပိတ်ထားပါသည် — မကြာမီ ပြန်လည်ဖွင့်လှစ်ပေးပါမည် 💝').toString().trim();
+      if (maintBanner && maintTextEl) {
+        maintTextEl.innerText = maintMsg;
+        maintBanner.classList.toggle('hidden', !isMaint);
+      }
+
+      const submitOrdBtn = document.getElementById('btn-submit-order');
+      if (submitOrdBtn) {
+        if (isMaint) {
+          submitOrdBtn.disabled = true;
+          submitOrdBtn.innerText = '🚧 ဆိုင်ခေတ္တပိတ်ထားပါသည်';
+          submitOrdBtn.classList.add('opacity-60', 'cursor-not-allowed');
+        } else if (submitOrdBtn.innerText === '🚧 ဆိုင်ခေတ္တပိတ်ထားပါသည်') {
+          submitOrdBtn.disabled = false;
+          submitOrdBtn.innerText = '✅ အော်ဒါတင်မည် (အိမ်ရောက်ငွေချေ)';
+          submitOrdBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+        }
+      }
+      const coForm = document.getElementById('checkout-form');
+      if (coForm && !coForm.dataset.maintBound) {
+        coForm.dataset.maintBound = '1';
+        coForm.addEventListener('submit', function(ev) {
+          if (centralSettings.maintenanceMode === true) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            alert('🚧 ' + (centralSettings.maintenanceMessage || 'ဆိုင်ခဏပိတ်ထားပါသည်။'));
+          }
+        }, true);
+      }
+
       if (Array.isArray(st.homeBanners) && st.homeBanners.length > 0) {
         homeBanners = st.homeBanners.slice(0, 5);
         saveHomeBanners();
@@ -1845,6 +1991,8 @@
         } catch (e) {}
       }
 
+      if (typeof syncLuckyDrawConfigFromSettings === 'function') syncLuckyDrawConfigFromSettings();
+      maybeLogCustomerVisit();
       populateCentralSettingsForm(centralSettings);
       renderCartModal();
       renderProductsGrid();
@@ -1858,6 +2006,10 @@
         const el = document.getElementById(id);
         if (el && v !== undefined && v !== null) el.value = v;
       };
+      const setChk = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = !!v;
+      };
       setVal('cs-store-name', st.storeName || '');
       setVal('cs-delivery-fee', st.deliveryFee !== undefined ? st.deliveryFee : 4500);
       setVal('cs-delivery-eta', st.deliveryEtaText || '');
@@ -1867,6 +2019,19 @@
       setVal('cs-commission-rate', st.defaultCommissionRate !== undefined ? st.defaultCommissionRate : 5);
       setVal('cs-quiet-start', st.shopQuietStartHour !== undefined ? st.shopQuietStartHour : 18);
       setVal('cs-quiet-end', st.shopQuietEndHour !== undefined ? st.shopQuietEndHour : 8);
+
+      setChk('cs-maint-enabled', st.maintenanceMode === true);
+      setVal('cs-maint-msg', st.maintenanceMessage || '');
+      setChk('cs-ann-enabled', st.announcementEnabled === true);
+      setVal('cs-ann-text', st.announcementText || '');
+      setChk('cs-visit-log', st.visitLogEnabled === true);
+      setChk('cs-hide-soldout', st.hideSoldOutProducts === true);
+      setVal('cs-cancel-mins', String(st.customerCancelMinutes !== undefined ? st.customerCancelMinutes : 1));
+      setVal('cs-ld-min', st.luckyDrawMinOrder !== undefined ? st.luckyDrawMinOrder : 20000);
+      setVal('cs-ld-cooldown', st.luckyDrawCooldownDays !== undefined ? st.luckyDrawCooldownDays : 7);
+      setVal('cs-ld-ttl', st.luckyDrawTokenTtlDays !== undefined ? st.luckyDrawTokenTtlDays : 3);
+      setVal('cs-shop-agreement', st.shopAgreementText || '');
+
       const updEl = document.getElementById('cs-last-updated');
       if (updEl) updEl.innerText = st.updatedAt ? `🕒 နောက်ဆုံးသိမ်းချိန်: ${st.updatedAt}` : '';
     }
@@ -1897,6 +2062,17 @@
         defaultCommissionRate: parseFloat(document.getElementById('cs-commission-rate')?.value) || 5,
         shopQuietStartHour: Math.min(23, Math.max(0, parseInt(document.getElementById('cs-quiet-start')?.value, 10) || 18)),
         shopQuietEndHour: Math.min(23, Math.max(0, parseInt(document.getElementById('cs-quiet-end')?.value, 10) || 8)),
+        maintenanceMode: !!document.getElementById('cs-maint-enabled')?.checked,
+        maintenanceMessage: (document.getElementById('cs-maint-msg')?.value || '').trim(),
+        announcementEnabled: !!document.getElementById('cs-ann-enabled')?.checked,
+        announcementText: (document.getElementById('cs-ann-text')?.value || '').trim(),
+        visitLogEnabled: !!document.getElementById('cs-visit-log')?.checked,
+        hideSoldOutProducts: !!document.getElementById('cs-hide-soldout')?.checked,
+        customerCancelMinutes: Math.max(0, parseInt(document.getElementById('cs-cancel-mins')?.value, 10) || 0),
+        luckyDrawMinOrder: Math.max(0, parseInt(document.getElementById('cs-ld-min')?.value, 10) || 0),
+        luckyDrawCooldownDays: Math.max(1, parseInt(document.getElementById('cs-ld-cooldown')?.value, 10) || 7),
+        luckyDrawTokenTtlDays: Math.max(1, parseInt(document.getElementById('cs-ld-ttl')?.value, 10) || 3),
+        shopAgreementText: (document.getElementById('cs-shop-agreement')?.value || '').trim(),
         homeBanners: homeBanners.slice(0, 5),
         promoOverrides: promoOverridesMap
       };
@@ -3184,8 +3360,8 @@
 
     // ==================== 🎡 LUCKY DRAW WHEEL (7-DAY SPIN COOLDOWN + 3-DAY TOKEN TTL) ====================
     const LUCKY_DRAW_STORAGE_KEY = 'minitrend_luckydraw_spin_v1';
-    const LUCKY_DRAW_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
-    const LUCKY_DRAW_TOKEN_TTL_MS = 3 * 24 * 60 * 60 * 1000;
+    let LUCKY_DRAW_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+    let LUCKY_DRAW_TOKEN_TTL_MS = 3 * 24 * 60 * 60 * 1000;
     const LUCKY_DRAW_PRIZES = [
       { id: 'deli_free', label: '🚚 Delivery Free (၄,၅၀၀ ကျပ် Save)', shortLabel: 'Delivery Free (-4,500 Ks)', type: 'delivery', discount: 4500, minOrder: 20000, weight: 18, angle: 45, desc: '၂၀,၀၀၀ ကျပ်အထက် ဝယ်ယူမှုအတွက် Delivery ခ ၄,၅၀၀ ကျပ် လုံးဝ Free ရရှိပါမည်။' },
       { id: 'off_1000', label: '💸 ၁,၀၀၀ ကျပ် လျှော့ဈေး', shortLabel: '၁,၀၀၀ ကျပ် လျှော့ဈေး', type: 'order', discount: 1000, minOrder: 0, weight: 35, angle: 315, desc: 'ပမာဏမရွေး ဝယ်ယူမှုတိုင်းအတွက် စုစုပေါင်းကျသင့်ငွေထဲမှ ၁,၀၀၀ ကျပ် လျှော့ပေးပါမည်။' },
@@ -3194,6 +3370,25 @@
     ];
     let luckyDrawSpinning = false;
     let luckyDrawCurrentRotation = 0;
+
+    function syncLuckyDrawConfigFromSettings() {
+      const minOrd = Math.max(0, Number(centralSettings.luckyDrawMinOrder !== undefined ? centralSettings.luckyDrawMinOrder : 20000));
+      const cdDays = Math.max(1, Number(centralSettings.luckyDrawCooldownDays || 7));
+      const ttlDays = Math.max(1, Number(centralSettings.luckyDrawTokenTtlDays || 3));
+      LUCKY_DRAW_COOLDOWN_MS = cdDays * 24 * 60 * 60 * 1000;
+      LUCKY_DRAW_TOKEN_TTL_MS = ttlDays * 24 * 60 * 60 * 1000;
+      LUCKY_DRAW_PRIZES.forEach(p => {
+        if (p.id === 'deli_free') {
+          p.minOrder = minOrd;
+          p.desc = `${minOrd.toLocaleString()} ကျပ်အထက် ဝယ်ယူမှုအတွက် Delivery ခ ၄,၅၀၀ ကျပ် လုံးဝ Free ရရှိပါမည်။`;
+        } else if (p.id === 'deli_half') {
+          p.minOrder = minOrd;
+          p.desc = `${minOrd.toLocaleString()} ကျပ်အထက် ဝယ်ယူမှုအတွက် Delivery ခ တစ်ဝက် (၂,၂၅၀ ကျပ်) သက်သာခွင့် ရရှိပါမည်။`;
+        }
+      });
+      if (typeof renderLuckyDrawBanner === 'function') renderLuckyDrawBanner();
+      if (typeof updateCartLuckyDrawDisplay === 'function') updateCartLuckyDrawDisplay();
+    }
 
     function isLuckyDrawFeatureEnabled() {
       if (promoOverridesMap && promoOverridesMap['__lucky_draw_enabled__'] && typeof promoOverridesMap['__lucky_draw_enabled__'].enabled === 'boolean') {
@@ -3808,6 +4003,7 @@
       const selectedAgeSizeIdx = SIZE_LABELS.indexOf(selectedSubSize);
 
       const filtered = getCustomerBuyBoxProducts(selectedAgeSizeIdx >= 0 ? selectedAgeSizeIdx : -1).filter(p => {
+        if (centralSettings.hideSoldOutProducts === true && (p.totalStock || 0) <= 0) return false;
         const prInfo = getEffectivePricing(p, -1);
         if (selectedCategory === '🏷️ Promotion' && !prInfo.isPromo) return false;
         else if (selectedCategory === '🔥 Trending' && !p.trending) return false;
@@ -5081,7 +5277,7 @@
         const cancelBtnHtml = showCancelBtn
           ? `<div class="cust-cancel-wrap pt-1">
                <button type="button" data-deadline="${Number(o.cancelDeadlineMs)}" onclick="customerCancelOrder('${escapeHtml(o.orderId)}', this)" class="cust-cancel-btn w-full bg-red-50 hover:bg-red-100 text-red-700 border-2 border-red-200 font-extrabold py-2.5 px-3 rounded-xl text-xs transition">
-                 ❌ ၁ မိနစ်အတွင်း Cancel တောင်းဆိုမည် (<span class="cancel-time-left">${formatRemainingCountdown(remainMs)}</span>)
+                 ❌ ${Number(centralSettings.customerCancelMinutes || 1)} မိနစ်အတွင်း Cancel တောင်းဆိုမည် (<span class="cancel-time-left">${formatRemainingCountdown(remainMs)}</span>)
                </button>
              </div>`
           : '';
