@@ -1908,8 +1908,27 @@
       }).catch(() => {});
     }
 
-    function applyCentralSettingsToUi(st) {
+    let centralSettingsDirty = false;
+    let lastCentralSettingsSaveTs = 0;
+
+    function bindCentralSettingsDirtyGuard() {
+      const formEl = document.getElementById('central-settings-form');
+      if (!formEl || formEl.dataset.dirtyBound === '1') return;
+      formEl.dataset.dirtyBound = '1';
+      const markDirty = () => {
+        centralSettingsDirty = true;
+        const updEl = document.getElementById('cs-last-updated');
+        if (updEl) updEl.innerText = '✏️ ပြင်ဆင်နေဆဲ — ပြီးလျှင် ညာဘက်က "သိမ်းမည်" ခလုတ်ကို နှိပ်ပါ';
+      };
+      formEl.addEventListener('input', markDirty);
+      formEl.addEventListener('change', markDirty);
+    }
+
+    function applyCentralSettingsToUi(st, forceFormPopulate = false) {
       if (!st || typeof st !== 'object') return;
+      if (APP_ROLE === 'admin' && !forceFormPopulate && (Date.now() - lastCentralSettingsSaveTs < 15000)) {
+        return;
+      }
       centralSettings = { ...centralSettings, ...st };
 
       const feeNum = Number(centralSettings.deliveryFee);
@@ -2007,22 +2026,34 @@
 
       if (typeof syncLuckyDrawConfigFromSettings === 'function') syncLuckyDrawConfigFromSettings();
       maybeLogCustomerVisit();
-      populateCentralSettingsForm(centralSettings);
+      populateCentralSettingsForm(centralSettings, forceFormPopulate);
       renderCartModal();
       renderProductsGrid();
       if (APP_ROLE === 'admin' && currentAdminTab === 'stock') renderAdminStockPanel();
       if (typeof syncAutoSwitchesUI === 'function') syncAutoSwitchesUI();
     }
 
-    function populateCentralSettingsForm(st) {
+    function populateCentralSettingsForm(st, forcePopulate = false) {
       if (!st) return;
+      bindCentralSettingsDirtyGuard();
+
+      const formEl = document.getElementById('central-settings-form');
+      const isFocusedInForm = !!(formEl && document.activeElement && formEl.contains(document.activeElement));
+      if (!forcePopulate && (centralSettingsDirty || isFocusedInForm)) {
+        return;
+      }
+
       const setVal = (id, v) => {
         const el = document.getElementById(id);
-        if (el && v !== undefined && v !== null) el.value = v;
+        if (!el || v === undefined || v === null) return;
+        if (!forcePopulate && document.activeElement === el) return;
+        el.value = v;
       };
       const setChk = (id, v) => {
         const el = document.getElementById(id);
-        if (el) el.checked = !!v;
+        if (!el) return;
+        if (!forcePopulate && document.activeElement === el) return;
+        el.checked = !!v;
       };
       setVal('cs-store-name', st.storeName || '');
       setVal('cs-delivery-fee', st.deliveryFee !== undefined ? st.deliveryFee : 4500);
@@ -2057,7 +2088,11 @@
         const res = await fetch(`${APPS_SCRIPT_URL}?action=getAppSettings&t=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         if (data && data.status === 'ok' && data.appSettings) {
-          applyCentralSettingsToUi(data.appSettings);
+          if (showAlert) {
+            centralSettingsDirty = false;
+            lastCentralSettingsSaveTs = 0;
+          }
+          applyCentralSettingsToUi(data.appSettings, showAlert);
           if (showAlert) showBannerNoti('✅ Central Settings ပြန်ဆွဲပြီး', 'Google Sheet (AppSettings) မှ နောက်ဆုံး Settings များကို ဆွဲယူပြီးပါပြီ။');
         }
       } catch (e) {}
@@ -2095,7 +2130,9 @@
         promoOverrides: promoOverridesMap
       };
 
-      applyCentralSettingsToUi({ ...patch, updatedAt: getClientMyanmarTimeStr() });
+      centralSettingsDirty = false;
+      lastCentralSettingsSaveTs = Date.now();
+      applyCentralSettingsToUi({ ...patch, updatedAt: getClientMyanmarTimeStr() }, true);
 
       try {
         await fetch(APPS_SCRIPT_URL, {
@@ -2104,7 +2141,6 @@
           body: JSON.stringify({ action: 'saveAppSettings', settings: patch })
         });
         showBannerNoti('✅ Central Settings သိမ်းပြီးပါပြီ!', 'Google Sheet (AppSettings) ထဲသို့ သိမ်းဆည်းပြီးပါပြီ။');
-        setTimeout(() => loadCentralSettingsFromCloud(false), 1200);
       } catch (err) {
         alert('⚠️ သိမ်းဆည်းရာတွင် အင်တာနက်ချိတ်ဆက်မှု စစ်ဆေးပေးပါ။');
       }
@@ -5473,8 +5509,8 @@
         initBannerTargetSelect();
         renderAdminBannersList();
       }
-      if (tab === 'settings') {
-        populateCentralSettingsForm(centralSettings);
+      if (tab === 'settings' && !centralSettingsDirty) {
+        populateCentralSettingsForm(centralSettings, true);
       }
       if (tab === 'payouts' && currentPayoutSubTab === 'history') renderAdminPayoutHistory();
       if (tab === 'sales') renderAdminSalesHistory();
@@ -8343,6 +8379,7 @@
       savePromoOverrides();
       patch.promoOverrides = promoOverridesMap;
       try { localStorage.setItem('minitrend_luckydraw_enabled_v1', patch.luckyDrawEnabled ? '1' : '0'); } catch (e) {}
+      lastCentralSettingsSaveTs = Date.now();
       centralSettings = { ...centralSettings, ...patch };
       syncAutoSwitchesUI();
       if (!patch.autoPickupEnabled) {
