@@ -4694,6 +4694,56 @@
       }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
     }
 
+    async function postOrderWithAutoRetry(scriptUrl, orderPayload, submitBtn) {
+      const retryDelays = [3000, 5000, 8000]; // ၃ စက္ကန့် -> ၅ စက္ကန့် -> ၈ စက္ကန့် (အများဆုံး ၃ ကြိမ် Auto-Retry)
+
+      for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerText = attempt === 0
+            ? '⏳ အော်ဒါတင်နေပါသည်...'
+            : `⏳ အော်ဒါများနေသဖြင့် ပြန်ပို့နေပါသည် (${attempt}/${retryDelays.length})...`;
+        }
+
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 28000) : null;
+
+        try {
+          const res = await fetch(scriptUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(orderPayload),
+            redirect: 'follow',
+            signal: controller ? controller.signal : undefined
+          });
+          if (timeoutId) clearTimeout(timeoutId);
+
+          const rawText = await res.text();
+          let json = null;
+          try { json = JSON.parse(rawText); } catch (parseErr) {}
+
+          if (json && (json.status === 'success' || json.status === 'duplicate_ignored')) {
+            return { ok: true, status: json.status, data: json };
+          }
+          if (!json && res.ok && (rawText.includes('"success"') || rawText.includes('"duplicate_ignored"'))) {
+            return { ok: true, status: 'success' };
+          }
+
+          if (json && json.status && json.status !== 'busy') {
+            return { ok: false, status: json.status, message: json.message || '' };
+          }
+        } catch (err) {
+          if (timeoutId) clearTimeout(timeoutId);
+        }
+
+        if (attempt < retryDelays.length) {
+          await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]));
+        }
+      }
+
+      return { ok: false, status: 'failed' };
+    }
+
     async function submitCustomerOrder(e) {
       e.preventDefault();
       if (cart.length === 0) return;
@@ -4709,8 +4759,9 @@
 
       const orderId = 'MT-' + Math.floor(100000 + Math.random() * 900000);
       const subtotal = cart.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
-      const grandTotal = subtotal + DELIVERY_FEE_FLAT;
-      const itemsText = cart.map((it, i) => {
+      let finalDelivery = DELIVERY_FEE_FLAT;
+      let finalGrandTotal = subtotal + finalDelivery;
+      let itemsText = cart.map((it, i) => {
         const szPart = it.size && it.size !== 'အသက်မလို' ? ` | အရွယ်: ${it.size}` : '';
         return `${i + 1}. ${it.name} [အရောင်: ${it.colorName}${szPart}] x ${it.qty} ခု = ${(it.price * it.qty).toLocaleString()} Ks`;
       }).join('\n');
@@ -4720,32 +4771,71 @@
         image: it.image || lookupProductImage(it.name, it.colorName), shopId: normalizeShopId(it.shopId)
       }));
 
+      // ကံစမ်းမဲ Token ကို Retry ကြိမ်တိုင်း ထပ်မနုတ်မိစေရန်နှင့် မအောင်မြင်ပါက ပြန်သိမ်းပေးရန်
+      let prevLuckyDrawRaw = null;
+      let appliedLuckyDraw = false;
       try {
-        localStorage.setItem('mt_cust_info', JSON.stringify({ name, phone, mapQuery, addressDetail, mapLocation }));
-        const savedIds = JSON.parse(localStorage.getItem('mt_my_order_ids') || '[]');
-        savedIds.unshift(orderId);
-        localStorage.setItem('mt_my_order_ids', JSON.stringify(savedIds.slice(0, 15)));
-      } catch (err) {}
+        prevLuckyDrawRaw = localStorage.getItem(LUCKY_DRAW_STORAGE_KEY);
+        const ldInfo = typeof getActiveLuckyDrawDiscount === 'function' ? getActiveLuckyDrawDiscount(subtotal) : null;
+        if (ldInfo && ldInfo.eligible && ldInfo.discountAmount > 0) {
+          const tag = `[🎡 ကံစမ်းမဲ: ${ldInfo.prize.shortLabel}]`;
+          if (!itemsText.includes('🎡 ကံစမ်းမဲ')) itemsText = `${itemsText}\n${tag}`;
+          if (ldInfo.prize.type === 'delivery') {
+            finalDelivery = Math.max(0, DELIVERY_FEE_FLAT - ldInfo.discountAmount);
+            finalGrandTotal = subtotal + finalDelivery;
+          } else {
+            finalGrandTotal = Math.max(0, subtotal - ldInfo.discountAmount) + finalDelivery;
+          }
+          const curSpin = typeof loadTodayLuckyDrawSpin === 'function' ? loadTodayLuckyDrawSpin() : null;
+          if (curSpin) {
+            localStorage.setItem(LUCKY_DRAW_STORAGE_KEY, JSON.stringify({
+              spunAtMs: curSpin.spunAtMs,
+              tokenExpiresAtMs: curSpin.tokenExpiresAtMs,
+              nextSpinAtMs: curSpin.nextSpinAtMs,
+              prizeId: '',
+              used: true
+            }));
+            appliedLuckyDraw = true;
+          }
+        }
+      } catch (ldErr) {}
 
       try {
-        await fetch(APPS_SCRIPT_URL, {
-          method: 'POST', mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            orderId, name, phone, address: fullAddress, mapQuery, addressDetail, mapLocation,
-            itemsText, items: orderedItemsPayload, subtotal, delivery: DELIVERY_FEE_FLAT, grandTotal,
-            fcmToken: window.__currentFcmToken || ''
-          })
-        });
+        localStorage.setItem('mt_cust_info', JSON.stringify({ name, phone, mapQuery, addressDetail, mapLocation }));
+      } catch (err) {}
+
+      const orderPayload = {
+        orderId, name, phone, address: fullAddress, mapQuery, addressDetail, mapLocation,
+        itemsText, items: orderedItemsPayload, subtotal, delivery: finalDelivery, grandTotal: finalGrandTotal,
+        fcmToken: window.__currentFcmToken || ''
+      };
+
+      const sendRes = await postOrderWithAutoRetry(APPS_SCRIPT_URL, orderPayload, btn);
+
+      if (sendRes.ok) {
+        try {
+          const savedIds = JSON.parse(localStorage.getItem('mt_my_order_ids') || '[]');
+          savedIds.unshift(orderId);
+          localStorage.setItem('mt_my_order_ids', JSON.stringify(savedIds.slice(0, 15)));
+        } catch (err) {}
 
         cart = [];
         saveCart();
         renderCartModal();
+        if (appliedLuckyDraw) {
+          if (typeof renderLuckyDrawBanner === 'function') renderLuckyDrawBanner();
+          if (typeof updateCartLuckyDrawDisplay === 'function') updateCartLuckyDrawDisplay();
+        }
         switchCartTab('orders');
         showBannerNoti(`✅ အော်ဒါတင်ပြီးပါပြီ! (${orderId})`, `${centralSettings.deliveryEtaText || '၃ ရက်အတွင်း'} အိမ်အရောက် ပို့ဆောင်ပေးပါမည်ရှင် 💝`);
         setTimeout(() => { loadProducts(false); refreshCustomerOrders(false); }, 1200);
-      } catch (err) {
-        alert('⚠️ အော်ဒါတင်ရာတွင် အင်တာနက်ချိတ်ဆက်မှု စစ်ဆေးပေးပါ။');
+      } else {
+        if (appliedLuckyDraw && prevLuckyDrawRaw !== null) {
+          try { localStorage.setItem(LUCKY_DRAW_STORAGE_KEY, prevLuckyDrawRaw); } catch (e) {}
+          if (typeof renderLuckyDrawBanner === 'function') renderLuckyDrawBanner();
+          if (typeof updateCartLuckyDrawDisplay === 'function') updateCartLuckyDrawDisplay();
+        }
+        alert('⚠️ လိုင်းခဏကျနေပါသည် သို့မဟုတ် အော်ဒါများနေပါသည်။ ခြင်းတောင်းမပျက်သေးပါ — ခဏစောင့်ပြီး "အော်ဒါတင်မည်" ကို ထပ်မံနှိပ်ပေးပါရှင်။');
       }
 
       btn.disabled = false; btn.innerText = '✅ အော်ဒါတင်မည် (အိမ်ရောက်ငွေချေ)';
