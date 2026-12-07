@@ -355,6 +355,19 @@
             </div>
           </div>
 
+          <!-- FB / TIKTOK COPY-PASTE AUTO-FILL BOX -->
+          <div class="bg-indigo-50/75 border-2 border-indigo-200 rounded-2xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-xs font-extrabold text-indigo-950">📋 FB / TikTok စာသား Paste ချပြီး Auto ဖြည့်ရန်</span>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="applySocialPasteToShopForm()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-2.5 py-1 rounded-lg text-[11px] shadow-sm">✨ Auto ခွဲဖြည့်မည်</button>
+                <button type="button" onclick="clearShopSocialPaste()" class="bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold px-2 py-1 rounded-lg text-[11px]">🧹 ရှင်း</button>
+              </div>
+            </div>
+            <textarea id="rs-social-paste" rows="2" onpaste="setTimeout(applySocialPasteToShopForm, 30)" placeholder="Facebook / TikTok ပို့စ်စာသားကို Copy ကူးပြီး ဒီထဲ Paste ချလိုက်ပါ — အမည်၊ ဈေး၊ အမျိုးအစား၊ Size၊ အရောင်နဲ့ Description (ဖုန်း/Hashtag ဖယ်ပြီး) Auto ဖြည့်ပေးပါမည်..." class="w-full border border-indigo-300 rounded-xl px-3 py-2 bg-white text-xs focus:outline-none focus:border-indigo-500"></textarea>
+            <p id="rs-social-status" class="hidden text-[11px] font-extrabold text-emerald-700"></p>
+          </div>
+
           <form onsubmit="submitShopRestock(event)" class="space-y-3">
             <div>
               <label class="block text-xs font-extrabold text-gray-700 mb-1">🧸 ပစ္စည်းအမည်</label>
@@ -2911,6 +2924,228 @@
         statusEl.innerText = '⚡ Offline Auto Description ဖြည့်ပြီးပါပြီ (0 Error — စိတ်ကြိုက်ပြင်ဆင်နိုင်သည်)';
         statusEl.classList.remove('hidden');
       }
+    }
+
+    // ==================== FB / TIKTOK COPY-PASTE AUTO-FILL (SHOP APP) ====================
+    function parseSocialCaptionShop(rawText, availableCategoryValues) {
+      const mmToEn = (s) => String(s || '').replace(/[၀-၉]/g, ch => String(ch.charCodeAt(0) - 0x1040));
+      const cleanRaw = String(rawText || '').replace(/\r\n?/g, '\n').trim();
+      if (!cleanRaw) return null;
+
+      const normalizedAll = mmToEn(cleanRaw);
+      const rawLines = cleanRaw.split('\n').map(l => l.trim()).filter(Boolean);
+
+      const isContactOrSpamLine = (line) => {
+        const lEn = mmToEn(line).toLowerCase();
+        if (/^#/.test(lEn) && lEn.replace(/#[^\s#]+/g, '').trim() === '') return true;
+        if (/(?:\+?95|0)\s*9[\s\-.\u200B]*\d{6,9}|(?:\+?95|0)\s*1[\s\-.\u200B]*\d{5,8}/.test(lEn)) return true;
+        if (/https?:\/\/|www\.|fb\.com|facebook\.com|tiktok\.com|t\.me|viber|messenger|\binbox\b|\bcb\b|\bdm\b|page\s*မှာ|လာမေး|ဆက်သွယ်|ဖုန်းနံပါတ်|ဖုန်းဆက်|အော်ဒါတင်ရန်/.test(lEn)) return true;
+        return false;
+      };
+
+      const stripInlineSpam = (line) => {
+        return line
+          .replace(/https?:\/\/\S+/gi, '')
+          .replace(/#[^\s#]+/g, '')
+          .replace(/(?:\+?95|0|၀)\s*[9၉][\s\-.\u200B]*[\d၀-၉]{6,9}/g, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+      };
+
+      const cleanDescLines = [];
+      for (const ln of rawLines) {
+        if (isContactOrSpamLine(ln)) continue;
+        const stripped = stripInlineSpam(ln);
+        if (stripped) cleanDescLines.push(stripped);
+      }
+
+      let title = '';
+      for (const ln of cleanDescLines) {
+        const lEn = mmToEn(ln).toLowerCase();
+        if (/^(?:price|ဈေး|တန်ဖိုး|size|အရွယ်|color|အရောင်|stock|လက်ကျန်|promo|sale|delivery|ပို့ခ)\s*[:\-–—=]/i.test(lEn)) continue;
+        const cleanedTitle = ln
+          .replace(/^[\s•·\-–—*✅🔥✨🌟💥🎀🧸👶🛍️📦👉📌❤️💗💖💕🌸💐🎁🏷️⚡]+/, '')
+          .replace(/\s*[-–—|•]\s*[\d၀-၉,.]+\s*(?:ks|kyats?|mmk|k|ကျပ်)\b.*$/i, '')
+          .trim();
+        if (cleanedTitle.length >= 2) {
+          title = cleanedTitle.slice(0, 110);
+          break;
+        }
+      }
+      if (!title && cleanDescLines[0]) title = cleanDescLines[0].slice(0, 110);
+
+      let priceWork = normalizedAll
+        .replace(/https?:\/\/\S+/gi, ' ')
+        .replace(/(?:\+?95|0)\s*[19][\s\-.\u200B]*\d{5,9}/g, ' ')
+        .replace(/\b\d+(?:\.\d+)?\s*(?:ml|mg|g|kg|cm|mm|pcs|pc|sheets?|packs?|lb|lbs|oz|yr|yrs|years?|months?|m)\b/gi, ' ')
+        .replace(/\b\d+\s*(?:ခုပါ|ရွက်|လ|နှစ်|ပေါင်|ထုပ်)/g, ' ');
+
+      const foundPrices = [];
+      const pushPrice = (val) => {
+        const n = Math.round(Number(val));
+        if (!isNaN(n) && n >= 500 && n <= 5000000 && !foundPrices.includes(n)) foundPrices.push(n);
+      };
+
+      let m;
+      const reK = /(\d+(?:\.\d+)?)\s*k(?![a-z])/gi;
+      while ((m = reK.exec(priceWork)) !== null) pushPrice(parseFloat(m[1]) * 1000);
+
+      const reCur = /(\d{1,3}(?:,\d{3})+|\d{3,7})\s*(?:ks|kyats?|mmk|ကျပ်)/gi;
+      while ((m = reCur.exec(priceWork)) !== null) pushPrice(parseInt(m[1].replace(/,/g, ''), 10));
+
+      const reKw = /(?:ဈေးနှုန်း|ဈေး|တန်ဖိုး|price|promo|sale|discount|လျှော့ဈေး|အထူးဈေး|မူရင်း)[^\d\n]{0,12}(\d{1,3}(?:,\d{3})+|\d{3,7})/gi;
+      while ((m = reKw.exec(priceWork)) !== null) pushPrice(parseInt(m[1].replace(/,/g, ''), 10));
+
+      const hasPromoKw = /promo|sale|discount|off\b|လျှော့|ပရိုမိုးရှင်း|အထူးဈေး|မူရင်း|→|->/i.test(normalizedAll);
+      let origPrice = 0, promoPrice = 0, isPromo = false;
+      if (hasPromoKw && foundPrices.length >= 2) {
+        const a = foundPrices[0], b = foundPrices[1];
+        origPrice = Math.max(a, b);
+        promoPrice = Math.min(a, b);
+        isPromo = origPrice > promoPrice;
+      } else if (foundPrices.length >= 1) {
+        origPrice = foundPrices[0];
+      }
+
+      const lowAll = normalizedAll.toLowerCase();
+      const catRules = [
+        { cats: ['ဒိုင်ဘာ', 'ဒိုင်ဘာ နှင့် တစ်ရှူး'], re: /diaper|pant|wipe|tissue|ဒိုင်ဘာ|တစ်ရှူး|pampers|huggies|mamypoko|kumo|hippo|wasuka|happy mammy|good baby|lebay|lovely/i },
+        { cats: ['ကုတင်၊ ပုခက်'], re: /ကုတင်|ပုခက်|crib|cradle|stroller|တွန်းလှည်း/i },
+        { cats: ['အနှီး'], re: /အနှီး|swaddle|blanket|စောင်/i },
+        { cats: ['လက်အိတ်၊ ခြေအိတ်'], re: /လက်အိတ်|ခြေအိတ်|sock|mitten/i },
+        { cats: ['ဖိနပ်'], re: /ဖိနပ်|shoe|sandal|slipper|boot/i },
+        { cats: ['ဦးထုတ်'], re: /ဦးထုတ်|ဦးထုပ်|\bhat\b|\bcap\b|beanie/i },
+        { cats: ['ကစားစရာ'], re: /ကစားစရာ|\btoy\b|toys|lego|အရုပ်|doll/i },
+        { cats: ['သင်ကြားရေး'], re: /သင်ကြားရေး|စာအုပ်|flashcard|puzzle|learning/i },
+        { cats: ['Baby Kits'], re: /baby\s*kit|နို့ဘူး|ချိုလိမ်|ဆပ်ပြာ|shampoo|lotion|wash|powder|\boil\b|bottle|syrup|vitamin|balm|မွေးကင်းစ/i },
+        { cats: ['နွေရာသီဝတ်'], re: /နွေရာသီ|summer|လက်ပြတ်|စွပ်ကျယ်/i },
+        { cats: ['ဝမ်းဆက်'], re: /ဝမ်းဆက်|\bset\b|\bsuit\b|romper|bodysuit|ဂါဝန်/i },
+        { cats: ['ဘောင်းဘီ'], re: /ဘောင်းဘီ|shorts?|trouser|jean|legging/i },
+        { cats: ['အင်္ကျီ'], re: /အင်္ကျီ|shirt|tee|jacket|hoodie|sweater|t-shirt/i }
+      ];
+      let detectedCategory = '';
+      for (const rule of catRules) {
+        if (rule.re.test(lowAll)) {
+          const matchCat = rule.cats.find(c => !availableCategoryValues || availableCategoryValues.includes(c));
+          if (matchCat) { detectedCategory = matchCat; break; }
+        }
+      }
+
+      let detectedSize = '';
+      const sizeRules = [
+        { label: '၀ - ၆ လ', re: /0\s*[-–—~]\s*6\s*(?:လ|m|month)|newborn|မွေးကင်းစ|\b(?:0-3|3-6)\s*m\b/i },
+        { label: '၆ လ - ၁ နှစ်', re: /6\s*(?:လ|m)?\s*[-–—~]\s*(?:12\s*(?:လ|m)|1\s*(?:နှစ်|y))|\b6\s*[-–—~]\s*12\s*m\b/i },
+        { label: '၁ နှစ် - ၂ နှစ်', re: /1\s*(?:နှစ်|y)?\s*[-–—~]\s*2\s*(?:နှစ်|y)|\b12\s*[-–—~]\s*24\s*m\b|\b18\s*m\b/i },
+        { label: '၂ - ၃ နှစ်', re: /2\s*(?:နှစ်|y)?\s*[-–—~]\s*3\s*(?:နှစ်|y)/i },
+        { label: '၄ - ၅ နှစ်', re: /[34]\s*(?:နှစ်|y)?\s*[-–—~]\s*5\s*(?:နှစ်|y)/i },
+        { label: '၆ - ၇ နှစ်', re: /6\s*(?:နှစ်|y)?\s*[-–—~]\s*7\s*(?:နှစ်|y)/i },
+        { label: '၈ - ၉ နှစ်', re: /8\s*(?:နှစ်|y)?\s*[-–—~]\s*9\s*(?:နှစ်|y)/i }
+      ];
+      for (const sr of sizeRules) {
+        if (sr.re.test(normalizedAll)) { detectedSize = sr.label; break; }
+      }
+
+      const colorDict = [
+        { mm: 'ပန်းရောင်', re: /ပန်းရောင်|\bpink\b|\brose\b/i },
+        { mm: 'အပြာရောင်', re: /အပြာ(?:ရောင်)?|\bblue\b|\bnavy\b|\bsky\s*blue\b/i },
+        { mm: 'အစိမ်းရောင်', re: /အစိမ်း(?:ရောင်)?|\bgreen\b|\bmint\b/i },
+        { mm: 'အဝါရောင်', re: /အဝါ(?:ရောင်)?|\byellow\b|\bgold\b/i },
+        { mm: 'အဖြူရောင်', re: /အဖြူ(?:ရောင်)?|\bwhite\b|\bcream\b|\bivory\b/i },
+        { mm: 'ခရမ်းရောင်', re: /ခရမ်း(?:ရောင်)?|\bpurple\b|\bviolet\b|\blavender\b/i },
+        { mm: 'အနီရောင်', re: /အနီ(?:ရောင်)?|\bred\b|\bmaroon\b/i },
+        { mm: 'လိမ္မော်ရောင်', re: /လိမ္မော်(?:ရောင်)?|\borange\b|\bpeach\b/i },
+        { mm: 'အမဲရောင်', re: /အမဲ(?:ရောင်)?|အနက်(?:ရောင်)?|\bblack\b/i },
+        { mm: 'မီးခိုးရောင်', re: /မီးခိုး(?:ရောင်)?|\bgrey\b|\bgray\b/i },
+        { mm: 'အညိုရောင်', re: /အညို(?:ရောင်)?|\bbrown\b|\bbeige\b|\bkhaki\b/i }
+      ];
+      const matchedColors = [];
+      for (const cd of colorDict) {
+        if (cd.re.test(normalizedAll) && matchedColors.length < 3) matchedColors.push(cd.mm);
+      }
+      let detectedColor = matchedColors.join(', ');
+      if (!detectedColor) {
+        const colLineM = cleanRaw.match(/(?:အရောင်|color)\s*[:\-–—=]\s*([^\n]+)/i);
+        if (colLineM && colLineM[1]) detectedColor = stripInlineSpam(colLineM[1]).slice(0, 40);
+      }
+
+      let detectedQty = 0;
+      const qtyM = normalizedAll.match(/(?:stock|qty|quantity|လက်ကျန်|အရေအတွက်|စတော့)\s*[:\-–—=]?\s*(\d{1,4})\b/i);
+      if (qtyM) {
+        const qn = parseInt(qtyM[1], 10);
+        if (!isNaN(qn) && qn > 0 && qn <= 9999) detectedQty = qn;
+      }
+
+      const description = cleanDescLines.join('\n').trim();
+      return { title, origPrice, promoPrice, isPromo, category: detectedCategory, size: detectedSize, color: detectedColor, qty: detectedQty, description };
+    }
+
+    function applySocialPasteToShopForm() {
+      const pasteEl = document.getElementById('rs-social-paste');
+      const statusEl = document.getElementById('rs-social-status');
+      const raw = (pasteEl?.value || '').trim();
+      if (!raw) return;
+
+      const catSel = document.getElementById('rs-category');
+      const availCats = catSel ? [...catSel.options].map(o => o.value) : [];
+      const parsed = parseSocialCaptionShop(raw, availCats);
+      if (!parsed) return;
+
+      const filled = [];
+      if (parsed.title) {
+        document.getElementById('rs-name').value = parsed.title;
+        filled.push('အမည်');
+      }
+      if (parsed.category && catSel && availCats.includes(parsed.category)) {
+        catSel.value = parsed.category;
+        updateRestockSizeOptions();
+        filled.push('အမျိုးအစား');
+      }
+      if (parsed.size) {
+        const szSel = document.getElementById('rs-size');
+        if (szSel && [...szSel.options].some(o => o.value === parsed.size)) {
+          szSel.value = parsed.size;
+          onRestockSizeChanged();
+          filled.push('Size');
+        }
+      }
+      if (parsed.origPrice > 0) {
+        document.getElementById('rs-price').value = parsed.origPrice;
+        filled.push('ဈေး');
+      }
+      const promoCb = document.getElementById('rs-promo-enabled');
+      const promoInp = document.getElementById('rs-promo-price');
+      if (parsed.isPromo && parsed.promoPrice > 0 && promoCb && promoInp) {
+        promoCb.checked = true;
+        promoInp.value = parsed.promoPrice;
+        toggleShopPromoBox();
+        filled.push('Promo ဈေး');
+      }
+      if (parsed.color) {
+        document.getElementById('rs-color').value = parsed.color;
+        filled.push('အရောင်');
+      }
+      if (parsed.qty > 0) {
+        document.getElementById('rs-qty').value = parsed.qty;
+        filled.push('Stock');
+      }
+      if (parsed.description) {
+        document.getElementById('rs-desc').value = parsed.description;
+        filled.push('Description');
+      }
+
+      if (statusEl) {
+        statusEl.innerText = filled.length > 0
+          ? `✅ Auto ခွဲဖြည့်ပြီး: ${filled.join(' • ')} (မပို့မီ တစ်ချက်စစ်ပေးပါ)`
+          : '⚠️ ခွဲထုတ်နိုင်မည့် အချက်အလက် မတွေ့ပါ — ကိုယ်တိုင်ဖြည့်ပေးပါ။';
+        statusEl.classList.remove('hidden');
+      }
+    }
+
+    function clearShopSocialPaste() {
+      const pasteEl = document.getElementById('rs-social-paste');
+      const statusEl = document.getElementById('rs-social-status');
+      if (pasteEl) pasteEl.value = '';
+      if (statusEl) { statusEl.innerText = ''; statusEl.classList.add('hidden'); }
     }
 
     initShopApp();
