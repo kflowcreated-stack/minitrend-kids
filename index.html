@@ -10647,7 +10647,7 @@
     var s = String(url).trim(), isShort = /youtube\.com\/shorts\//i.test(s);
     var m = s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
     if (!m) return null;
-    return { id: m[1], isShort: isShort, thumb: "https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg", embedUrl: "https://www.youtube.com/embed/" + m[1] + "?autoplay=1&rel=0&playsinline=1" };
+    return { id: m[1], isShort: isShort, thumb: "https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg", embedUrl: "https://www.youtube.com/embed/" + m[1] + "?autoplay=1&rel=0&playsinline=1&enablejsapi=1" };
   }
   function formatBadge(type, custom) {
     if (custom) return custom;
@@ -10764,6 +10764,7 @@
       if (feedSec) feedSec.classList.remove("hidden");
       if (!mtFeedLoaded) window.mtLoadCustomerFeed(false); else renderCustomerFeed();
     } else {
+      if (typeof window.mtPauseAllFeedVideos === "function") window.mtPauseAllFeedVideos();
       if (feedSec) feedSec.classList.add("hidden");
       blocks.forEach(function (el) { if (el.getAttribute("data-mt-vis") === "1") { el.classList.remove("hidden"); el.removeAttribute("data-mt-vis"); } });
     }
@@ -10796,9 +10797,41 @@
       });
   };
 
+  var mtYtObserver = null;
+  function mtPauseIframe(iframe) {
+    try {
+      if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+      }
+    } catch (e) {}
+  }
+  window.mtPauseAllFeedVideos = function (exceptBoxId) {
+    var frames = document.querySelectorAll('#mt-feed-list iframe[data-mt-yt="1"]');
+    frames.forEach(function (fr) {
+      if (exceptBoxId && fr.parentNode && fr.parentNode.id === exceptBoxId) return;
+      mtPauseIframe(fr);
+    });
+  };
+  function mtObserveVideoBox(boxEl) {
+    if (!boxEl || typeof IntersectionObserver === "undefined") return;
+    if (!mtYtObserver) {
+      mtYtObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting || entry.intersectionRatio < 0.35) {
+            var fr = entry.target.querySelector('iframe[data-mt-yt="1"]');
+            if (fr) mtPauseIframe(fr);
+          }
+        });
+      }, { threshold: [0, 0.35] });
+    }
+    mtYtObserver.observe(boxEl);
+  }
   window.mtPlayYt = function (boxId, url) {
     var el = document.getElementById(boxId);
-    if (el) el.innerHTML = '<iframe src="' + safeEsc(url) + '" title="YouTube" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
+    if (!el) return;
+    window.mtPauseAllFeedVideos(boxId);
+    el.innerHTML = '<iframe data-mt-yt="1" src="' + safeEsc(url) + '" title="YouTube" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
+    mtObserveVideoBox(el);
   };
   window.mtExpandCap = function (id) {
     var a = document.getElementById("mt-cs-" + id), b = document.getElementById("mt-cf-" + id);
