@@ -10619,7 +10619,7 @@
 <script id="mt-feed-module-script">
 (function () {
   "use strict";
-  var mtFeedPosts = [], mtAdminFeedPosts = [], mtFeedLoaded = false, mtFeedFilter = "all", mtActiveCustomerTab = "feed";
+  var mtFeedPosts = [], mtAdminFeedPosts = [], mtFeedLoaded = false, mtFeedFilter = "all", mtFeedSearch = "", mtActiveCustomerTab = "feed";
   var mtAdminEditingPostId = "", mtAdminImageBase64 = "", mtAdminAvatarBase64 = "", mtAdminClearImage = false;
   var mtLikedIds = (function () { try { var r = JSON.parse(localStorage.getItem("mt_feed_liked_ids") || "[]"); return Array.isArray(r) ? r : []; } catch (e) { return []; } })();
 
@@ -10701,12 +10701,18 @@
     if (!cust) return null;
     sec = document.createElement("section");
     sec.id = "mt-customer-feed-section";
-    sec.className = "hidden max-w-2xl mx-auto px-3.5 pt-[112px] sm:pt-[118px] pb-6";
+    sec.className = "hidden max-w-2xl mx-auto px-3.5 pt-3 pb-6";
     sec.innerHTML =
-      '<div class="flex items-center justify-between gap-2 mb-3">' +
+      '<div class="flex items-center justify-between gap-2 mb-2.5">' +
         '<div><h2 class="text-base font-bold text-gray-800">📰 MiniTrend Feed</h2><p class="text-[11px] text-gray-500">ကလေးပညာပေး ဗီဒီယိုများ နှင့် အထူး Promo ပစ္စည်းများ</p></div>' +
         '<button type="button" onclick="window.mtSwitchCustomerTab(\'products\')" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-pink-50 text-pink-600 border border-pink-200">🛍️ ပစ္စည်းများ →</button>' +
       '</div>' +
+      '<form onsubmit="event.preventDefault(); window.mtSearchFeed();" class="flex items-center gap-1.5 bg-white border border-pink-200 rounded-full pl-3.5 pr-1.5 py-1 mb-2.5 shadow-sm">' +
+        '<span class="text-gray-400 text-sm shrink-0">🔍</span>' +
+        '<input id="mt-feed-q" type="text" oninput="window.mtSearchFeed()" placeholder="ဗီဒီယို / ပို့စ် ရှာဖွေရန်..." class="w-full bg-transparent text-xs text-gray-700 outline-none py-1" />' +
+        '<button type="button" id="mt-feed-q-clear" onclick="window.mtClearFeedSearch()" class="hidden shrink-0 w-6 h-6 rounded-full bg-gray-100 text-gray-500 text-xs font-bold flex items-center justify-center">✕</button>' +
+        '<button type="submit" class="shrink-0 px-3.5 py-1.5 rounded-full bg-pink-600 text-white text-xs font-semibold">ရှာမည်</button>' +
+      '</form>' +
       '<div id="mt-feed-filter-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">' +
         '<button type="button" data-mt-filter="all" onclick="window.mtSetFeedFilter(\'all\')" class="mt-feed-pill mt-feed-pill-active shrink-0 text-xs px-3.5 py-1.5 rounded-full border border-pink-200 bg-white text-gray-700 font-medium">🌟 အားလုံး</button>' +
         '<button type="button" data-mt-filter="video" onclick="window.mtSetFeedFilter(\'video\')" class="mt-feed-pill shrink-0 text-xs px-3.5 py-1.5 rounded-full border border-pink-200 bg-white text-gray-700 font-medium">🎓 ပညာပေး ဗီဒီယို</button>' +
@@ -10798,13 +10804,33 @@
     var a = document.getElementById("mt-cs-" + id), b = document.getElementById("mt-cf-" + id);
     if (a) a.classList.add("hidden"); if (b) b.classList.remove("hidden");
   };
+  window.mtSearchFeed = function () {
+    var inp = document.getElementById("mt-feed-q");
+    var clr = document.getElementById("mt-feed-q-clear");
+    mtFeedSearch = inp ? inp.value.trim() : "";
+    if (clr) clr.classList.toggle("hidden", !mtFeedSearch);
+    renderCustomerFeed();
+  };
+  window.mtClearFeedSearch = function () {
+    var inp = document.getElementById("mt-feed-q");
+    if (inp) inp.value = "";
+    mtFeedSearch = "";
+    var clr = document.getElementById("mt-feed-q-clear");
+    if (clr) clr.classList.add("hidden");
+    renderCustomerFeed();
+  };
   window.mtLikePost = function (postId) {
-    var idx = mtLikedIds.indexOf(postId), delta = idx !== -1 ? -1 : 1;
-    if (idx !== -1) mtLikedIds.splice(idx, 1); else mtLikedIds.push(postId);
+    var idx = mtLikedIds.indexOf(postId), isLikedNow = idx === -1, delta = isLikedNow ? 1 : -1;
+    if (isLikedNow) mtLikedIds.push(postId); else mtLikedIds.splice(idx, 1);
     saveLikedIds();
     var p = mtFeedPosts.find(function (x) { return x.postId === postId; });
-    if (p) p.likes = Math.max(0, (Number(p.likes) || 0) + delta);
-    renderCustomerFeed();
+    var nextLikes = p ? Math.max(0, (Number(p.likes) || 0) + delta) : (isLikedNow ? 1 : 0);
+    if (p) p.likes = nextLikes;
+    var btn = document.getElementById("mt-like-btn-" + postId);
+    if (btn) {
+      btn.className = "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold " + (isLikedNow ? "bg-pink-50 text-pink-600" : "text-gray-600");
+      btn.innerHTML = "<span>" + (isLikedNow ? "❤️" : "🤍") + "</span><span>နှစ်သက် (" + nextLikes + ")</span>";
+    }
     var api = getApiUrl();
     if (api) fetch(api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "likeFeedPost", postId: postId, delta: delta }) }).catch(function () {});
   };
@@ -10821,9 +10847,17 @@
   function renderCustomerFeed() {
     var listEl = document.getElementById("mt-feed-list");
     if (!listEl) return;
-    var filtered = mtFeedPosts.filter(function (p) { return mtFeedFilter === "all" || p.postType === mtFeedFilter; });
+    var qLower = String(mtFeedSearch || "").trim().toLowerCase();
+    var filtered = mtFeedPosts.filter(function (p) {
+      if (mtFeedFilter !== "all" && p.postType !== mtFeedFilter) return false;
+      if (!qLower) return true;
+      var hay = [p.title, p.caption, p.profileName, p.badgeText, p.linkedProduct].join(" ").toLowerCase();
+      return hay.indexOf(qLower) !== -1;
+    });
     if (!filtered.length) {
-      listEl.innerHTML = '<div class="bg-white rounded-2xl border border-pink-100 p-8 text-center"><div class="text-3xl mb-2">🧸</div><p class="text-sm font-semibold text-gray-700 mb-3">ပို့စ်အသစ် မရှိသေးပါ</p><button type="button" onclick="window.mtSwitchCustomerTab(\'products\')" class="px-4 py-2 rounded-xl bg-pink-600 text-white text-xs font-semibold">🛍️ ပစ္စည်းများကြည့်မည်</button></div>';
+      listEl.innerHTML = qLower
+        ? '<div class="bg-white rounded-2xl border border-pink-100 p-8 text-center"><div class="text-3xl mb-2">🔍</div><p class="text-sm font-semibold text-gray-700 mb-3">"' + safeEsc(mtFeedSearch) + '" နှင့် ကိုက်ညီသော ဗီဒီယို/ပို့စ် မတွေ့ပါ</p><button type="button" onclick="window.mtClearFeedSearch()" class="px-4 py-2 rounded-xl bg-pink-600 text-white text-xs font-semibold">အားလုံးပြန်ကြည့်မည်</button></div>'
+        : '<div class="bg-white rounded-2xl border border-pink-100 p-8 text-center"><div class="text-3xl mb-2">🧸</div><p class="text-sm font-semibold text-gray-700 mb-3">ပို့စ်အသစ် မရှိသေးပါ</p><button type="button" onclick="window.mtSwitchCustomerTab(\'products\')" class="px-4 py-2 rounded-xl bg-pink-600 text-white text-xs font-semibold">🛍️ ပစ္စည်းများကြည့်မည်</button></div>';
       return;
     }
     listEl.innerHTML = filtered.map(function (p) {
@@ -10851,7 +10885,7 @@
         '<div class="px-3.5">' + (p.title ? '<h3 class="text-[15px] font-bold text-gray-900 mb-1">' + safeEsc(p.title) + '</h3>' : '') + capHtml + '</div>' +
         ytHtml + imgHtml + prodHtml +
         '<div class="flex items-center justify-between gap-2 px-3.5 py-2.5 mt-2 border-t border-pink-50">' +
-          '<button type="button" onclick="window.mtLikePost(\'' + safeEsc(p.postId) + '\')" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold ' + (liked ? "bg-pink-50 text-pink-600" : "text-gray-600") + '"><span>' + (liked ? "❤️" : "🤍") + '</span><span>နှစ်သက် (' + (Number(p.likes) || 0) + ')</span></button>' +
+          '<button type="button" id="mt-like-btn-' + safeEsc(p.postId) + '" onclick="window.mtLikePost(\'' + safeEsc(p.postId) + '\')" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold ' + (liked ? "bg-pink-50 text-pink-600" : "text-gray-600") + '"><span>' + (liked ? "❤️" : "🤍") + '</span><span>နှစ်သက် (' + (Number(p.likes) || 0) + ')</span></button>' +
           '<button type="button" onclick="window.mtSharePost(\'' + safeEsc(p.postId) + '\')" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold text-gray-600"><span>📤</span><span>မျှဝေမည်</span></button>' +
           (prod ? '<button type="button" onclick="window.mtOpenProd(\'' + safeEsc(prod.id) + '\')" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold text-pink-600 bg-pink-50/70"><span>🛍️</span><span>ကြည့်မည်</span></button>' : '') +
         '</div></article>';
