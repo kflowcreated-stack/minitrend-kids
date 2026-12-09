@@ -10579,5 +10579,452 @@
       setInterval(checkScheduledNotifications, 15000);
     }
   </script>
+<!-- =========================================================================
+  MINITREND KIDS — FEED + BOTTOM NAVIGATION MODULE
+  ========================================================================= -->
+<style id="mt-feed-module-styles">
+  #customer-view { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important; }
+  #mt-bottom-nav { padding-bottom: max(0.45rem, env(safe-area-inset-bottom, 0px)); }
+  .mt-bnav-btn { transition: color 0.18s ease, transform 0.15s ease; }
+  .mt-bnav-btn:active { transform: scale(0.94); }
+  .mt-bnav-btn.mt-bnav-active { color: #db2777 !important; font-weight: 700; }
+  .mt-bnav-btn.mt-bnav-active .mt-bnav-icon-wrap { background-color: #fdf2f8; border-radius: 9999px; }
+  .mt-feed-pill-active { background-color: #db2777 !important; color: #ffffff !important; border-color: #db2777 !important; }
+  .mt-yt-frame-16x9 { position: relative; width: 100%; padding-top: 56.25%; background: #111827; overflow: hidden; }
+  .mt-yt-frame-9x16 { position: relative; width: 100%; max-width: 340px; margin: 0 auto; padding-top: min(145%, 520px); background: #111827; overflow: hidden; border-radius: 1rem; }
+  .mt-yt-frame-16x9 iframe, .mt-yt-frame-16x9 img, .mt-yt-frame-9x16 iframe, .mt-yt-frame-9x16 img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+</style>
+
+<nav id="mt-bottom-nav" class="hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-pink-100 shadow-[0_-4px_20px_rgba(236,72,153,0.10)]">
+  <div class="max-w-5xl mx-auto grid grid-cols-4 items-center px-1 pt-1.5">
+    <button type="button" id="mt-bnav-feed" onclick="window.mtSwitchCustomerTab('feed')" class="mt-bnav-btn mt-bnav-active flex flex-col items-center justify-center py-1 text-gray-500">
+      <span class="mt-bnav-icon-wrap px-3 py-0.5 text-xl leading-none">📰</span>
+      <span class="text-[11px] mt-1 leading-tight">Feed</span>
+    </button>
+    <button type="button" id="mt-bnav-products" onclick="window.mtSwitchCustomerTab('products')" class="mt-bnav-btn flex flex-col items-center justify-center py-1 text-gray-500">
+      <span class="mt-bnav-icon-wrap px-3 py-0.5 text-xl leading-none">🛍️</span>
+      <span class="text-[11px] mt-1 leading-tight">ပစ္စည်းများ</span>
+    </button>
+    <button type="button" id="mt-bnav-saved" onclick="window.mtSwitchCustomerTab('saved')" class="mt-bnav-btn relative flex flex-col items-center justify-center py-1 text-gray-500">
+      <span class="mt-bnav-icon-wrap relative px-3 py-0.5 text-xl leading-none">❤️<span id="mt-bnav-saved-badge" class="hidden absolute -top-1 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-pink-600 text-white text-[10px] font-bold flex items-center justify-center leading-none">0</span></span>
+      <span class="text-[11px] mt-1 leading-tight">သိမ်းထား</span>
+    </button>
+    <button type="button" id="mt-bnav-cart" onclick="window.mtSwitchCustomerTab('cart')" class="mt-bnav-btn relative flex flex-col items-center justify-center py-1 text-gray-500">
+      <span class="mt-bnav-icon-wrap relative px-3 py-0.5 text-xl leading-none">🛒<span id="mt-bnav-cart-badge" class="hidden absolute -top-1 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-pink-600 text-white text-[10px] font-bold flex items-center justify-center leading-none">0</span></span>
+      <span class="text-[11px] mt-1 leading-tight">ခြင်းတောင်း</span>
+    </button>
+  </div>
+</nav>
+
+<script id="mt-feed-module-script">
+(function () {
+  "use strict";
+  var mtFeedPosts = [], mtAdminFeedPosts = [], mtFeedLoaded = false, mtFeedFilter = "all", mtActiveCustomerTab = "feed";
+  var mtAdminEditingPostId = "", mtAdminImageBase64 = "", mtAdminAvatarBase64 = "", mtAdminClearImage = false;
+  var mtLikedIds = (function () { try { var r = JSON.parse(localStorage.getItem("mt_feed_liked_ids") || "[]"); return Array.isArray(r) ? r : []; } catch (e) { return []; } })();
+
+  function saveLikedIds() { try { localStorage.setItem("mt_feed_liked_ids", JSON.stringify(mtLikedIds)); } catch (e) {} }
+  function safeEsc(s) {
+    if (typeof window.escapeHtml === "function") return window.escapeHtml(s);
+    return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function getApiUrl() {
+    if (typeof APPS_SCRIPT_URL !== "undefined" && APPS_SCRIPT_URL) return APPS_SCRIPT_URL;
+    return (typeof window.APPS_SCRIPT_URL === "string" && window.APPS_SCRIPT_URL) ? window.APPS_SCRIPT_URL : "";
+  }
+  function isAdminMode() {
+    if (typeof APP_ROLE !== "undefined") return APP_ROLE === "admin";
+    return (new URLSearchParams(window.location.search).get("role") || "").toLowerCase() === "admin";
+  }
+  function getAdminKey() { try { return localStorage.getItem("mt_admin_key") || ""; } catch (e) { return ""; } }
+  function getSafeImg(url, w) {
+    if (!url) return "";
+    if (typeof window.getSizedImageUrl === "function") { try { return window.getSizedImageUrl(url, w || 800); } catch (e) {} }
+    return url;
+  }
+  function parseYoutube(url) {
+    if (!url) return null;
+    var s = String(url).trim(), isShort = /youtube\.com\/shorts\//i.test(s);
+    var m = s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    if (!m) return null;
+    return { id: m[1], isShort: isShort, thumb: "https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg", embedUrl: "https://www.youtube.com/embed/" + m[1] + "?autoplay=1&rel=0&playsinline=1" };
+  }
+  function formatBadge(type, custom) {
+    if (custom) return custom;
+    return ({ video: "🎓 ကလေးပညာပေး", promo: "🏷️ ဆိုင်ရှင် Promo", new: "✨ ပစ္စည်းအသစ်", tips: "👶 ဗဟုသုတ" })[type] || "📰 Feed";
+  }
+  function badgeCls(type) {
+    return ({ video: "bg-purple-100 text-purple-700 border-purple-200", promo: "bg-pink-100 text-pink-700 border-pink-200", new: "bg-emerald-100 text-emerald-700 border-emerald-200", tips: "bg-amber-100 text-amber-800 border-amber-200" })[type] || "bg-gray-100 text-gray-700 border-gray-200";
+  }
+  function formatKs(n) { return (Number(n) || 0).toLocaleString("en-US") + " Ks"; }
+  function findLinkedProduct(key) {
+    if (!key) return null;
+    var list = (typeof allProducts !== "undefined" && Array.isArray(allProducts)) ? allProducts : [];
+    var t = String(key).trim().toLowerCase();
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      if (p && (String(p.id || "").trim().toLowerCase() === t || String(p.name || "").trim().toLowerCase() === t)) return p;
+    }
+    for (var j = 0; j < list.length; j++) {
+      if (list[j] && String(list[j].name || "").toLowerCase().indexOf(t) !== -1) return list[j];
+    }
+    return null;
+  }
+  function compressImg(file, maxW, q) {
+    return new Promise(function (resolve, reject) {
+      if (maxW >= 700 && typeof window.compressAdminImageFile === "function") {
+        try { window.compressAdminImageFile(file).then(resolve).catch(runFallback); return; } catch (e) {}
+      }
+      runFallback();
+      function runFallback() {
+        var r = new FileReader();
+        r.onload = function (ev) {
+          var img = new Image();
+          img.onload = function () {
+            var w = img.width, h = img.height;
+            if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+            var c = document.createElement("canvas"); c.width = w; c.height = h;
+            var ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL("image/jpeg", q || 0.8));
+          };
+          img.onerror = reject; img.src = ev.target.result;
+        };
+        r.onerror = reject; r.readAsDataURL(file);
+      }
+    });
+  }
+
+  function ensureFeedSection() {
+    var sec = document.getElementById("mt-customer-feed-section");
+    if (sec) return sec;
+    var cust = document.getElementById("customer-view");
+    if (!cust) return null;
+    sec = document.createElement("section");
+    sec.id = "mt-customer-feed-section";
+    sec.className = "hidden max-w-2xl mx-auto px-3.5 pt-[112px] sm:pt-[118px] pb-6";
+    sec.innerHTML =
+      '<div class="flex items-center justify-between gap-2 mb-3">' +
+        '<div><h2 class="text-base font-bold text-gray-800">📰 MiniTrend Feed</h2><p class="text-[11px] text-gray-500">ကလေးပညာပေး ဗီဒီယိုများ နှင့် အထူး Promo ပစ္စည်းများ</p></div>' +
+        '<button type="button" onclick="window.mtSwitchCustomerTab(\'products\')" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-pink-50 text-pink-600 border border-pink-200">🛍️ ပစ္စည်းများ →</button>' +
+      '</div>' +
+      '<div id="mt-feed-filter-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">' +
+        '<button type="button" data-mt-filter="all" onclick="window.mtSetFeedFilter(\'all\')" class="mt-feed-pill mt-feed-pill-active shrink-0 text-xs px-3.5 py-1.5 rounded-full border border-pink-200 bg-white text-gray-700 font-medium">🌟 အားလုံး</button>' +
+        '<button type="button" data-mt-filter="video" onclick="window.mtSetFeedFilter(\'video\')" class="mt-feed-pill shrink-0 text-xs px-3.5 py-1.5 rounded-full border border-pink-200 bg-white text-gray-700 font-medium">🎓 ပညာပေး ဗီဒီယို</button>' +
+        '<button type="button" data-mt-filter="promo" onclick="window.mtSetFeedFilter(\'promo\')" class="mt-feed-pill shrink-0 text-xs px-3.5 py-1.5 rounded-full border border-pink-200 bg-white text-gray-700 font-medium">🏷️ ဆိုင်ရှင် Promo</button>' +
+        '<button type="button" data-mt-filter="new" onclick="window.mtSetFeedFilter(\'new\')" class="mt-feed-pill shrink-0 text-xs px-3.5 py-1.5 rounded-full border border-pink-200 bg-white text-gray-700 font-medium">✨ ပစ္စည်းအသစ်</button>' +
+        '<button type="button" data-mt-filter="tips" onclick="window.mtSetFeedFilter(\'tips\')" class="mt-feed-pill shrink-0 text-xs px-3.5 py-1.5 rounded-full border border-pink-200 bg-white text-gray-700 font-medium">👶 ဗဟုသုတ</button>' +
+      '</div>' +
+      '<div id="mt-feed-list" class="space-y-4"></div>';
+    cust.appendChild(sec);
+    return sec;
+  }
+
+  function getStoreBlocks(cust) {
+    var keep = { "mt-customer-feed-section": 1, "mt-bottom-nav": 1, "cust-announcement-bar": 1, "cust-maintenance-banner": 1, "customer-tracking-banner": 1 };
+    var out = [];
+    for (var i = 0; i < cust.children.length; i++) {
+      var c = cust.children[i];
+      if (c && c.nodeType === 1 && c.tagName !== "HEADER" && !keep[c.id]) out.push(c);
+    }
+    return out;
+  }
+
+  function syncBadges() {
+    var cc = 0, sc = 0;
+    try {
+      if (typeof cart !== "undefined" && Array.isArray(cart)) cc = cart.reduce(function (a, b) { return a + (Number(b.qty) || 1); }, 0);
+      else { var ce = document.getElementById("cart-count-badge"); if (ce) cc = parseInt(ce.textContent, 10) || 0; }
+    } catch (e) {}
+    try {
+      if (typeof savedItems !== "undefined" && Array.isArray(savedItems)) sc = savedItems.length;
+      else { var se = document.getElementById("cm-saved-num"); if (se) sc = parseInt(se.textContent, 10) || 0; }
+    } catch (e) {}
+    var cb = document.getElementById("mt-bnav-cart-badge"), sb = document.getElementById("mt-bnav-saved-badge");
+    if (cb) { cb.textContent = String(cc); cb.classList.toggle("hidden", cc <= 0); }
+    if (sb) { sb.textContent = String(sc); sb.classList.toggle("hidden", sc <= 0); }
+  }
+
+  window.mtSwitchCustomerTab = function (tab) {
+    if (isAdminMode()) return;
+    var cust = document.getElementById("customer-view");
+    if (!cust) return;
+    if (tab === "saved") { if (typeof window.openCartModal === "function") window.openCartModal("saved"); return; }
+    if (tab === "cart") { if (typeof window.openCartModal === "function") window.openCartModal("cart"); return; }
+
+    var feedSec = ensureFeedSection(), blocks = getStoreBlocks(cust);
+    mtActiveCustomerTab = (tab === "products") ? "products" : "feed";
+    if (mtActiveCustomerTab === "feed") {
+      blocks.forEach(function (el) { if (!el.classList.contains("hidden")) { el.setAttribute("data-mt-vis", "1"); el.classList.add("hidden"); } });
+      if (feedSec) feedSec.classList.remove("hidden");
+      if (!mtFeedLoaded) window.mtLoadCustomerFeed(false); else renderCustomerFeed();
+    } else {
+      if (feedSec) feedSec.classList.add("hidden");
+      blocks.forEach(function (el) { if (el.getAttribute("data-mt-vis") === "1") { el.classList.remove("hidden"); el.removeAttribute("data-mt-vis"); } });
+    }
+    ["feed", "products", "saved", "cart"].forEach(function (t) {
+      var b = document.getElementById("mt-bnav-" + t);
+      if (b) b.classList.toggle("mt-bnav-active", t === mtActiveCustomerTab);
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  window.mtSetFeedFilter = function (f) {
+    mtFeedFilter = f || "all";
+    document.querySelectorAll("#mt-feed-filter-bar .mt-feed-pill").forEach(function (b) {
+      b.classList.toggle("mt-feed-pill-active", b.getAttribute("data-mt-filter") === mtFeedFilter);
+    });
+    renderCustomerFeed();
+  };
+
+  window.mtLoadCustomerFeed = function (force) {
+    var listEl = document.getElementById("mt-feed-list");
+    if (mtFeedLoaded && !force) { renderCustomerFeed(); return; }
+    if (listEl) listEl.innerHTML = '<div class="bg-white rounded-2xl border border-pink-100 p-6 text-center text-sm text-gray-500">Feed ပို့စ်များကို ဖွင့်နေပါသည်...</div>';
+    var api = getApiUrl();
+    if (!api) return;
+    fetch(api + "?action=getFeedPosts&_t=" + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (res) { mtFeedLoaded = true; mtFeedPosts = (res && res.ok && Array.isArray(res.posts)) ? res.posts : []; renderCustomerFeed(); })
+      .catch(function () {
+        if (listEl) listEl.innerHTML = '<div class="bg-white rounded-2xl border border-pink-100 p-6 text-center"><p class="text-sm text-gray-600 mb-3">Feed ချိတ်ဆက်မှု အဆင်မပြေပါ။</p><button type="button" onclick="window.mtLoadCustomerFeed(true)" class="px-4 py-2 rounded-xl bg-pink-600 text-white text-xs font-semibold">ပြန်ကြိုးစားမည်</button></div>';
+      });
+  };
+
+  window.mtPlayYt = function (boxId, url) {
+    var el = document.getElementById(boxId);
+    if (el) el.innerHTML = '<iframe src="' + safeEsc(url) + '" title="YouTube" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
+  };
+  window.mtExpandCap = function (id) {
+    var a = document.getElementById("mt-cs-" + id), b = document.getElementById("mt-cf-" + id);
+    if (a) a.classList.add("hidden"); if (b) b.classList.remove("hidden");
+  };
+  window.mtLikePost = function (postId) {
+    var idx = mtLikedIds.indexOf(postId), delta = idx !== -1 ? -1 : 1;
+    if (idx !== -1) mtLikedIds.splice(idx, 1); else mtLikedIds.push(postId);
+    saveLikedIds();
+    var p = mtFeedPosts.find(function (x) { return x.postId === postId; });
+    if (p) p.likes = Math.max(0, (Number(p.likes) || 0) + delta);
+    renderCustomerFeed();
+    var api = getApiUrl();
+    if (api) fetch(api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "likeFeedPost", postId: postId, delta: delta }) }).catch(function () {});
+  };
+  window.mtSharePost = function (postId) {
+    var p = mtFeedPosts.find(function (x) { return x.postId === postId; });
+    if (!p) return;
+    var txt = (p.title ? p.title + "\n" : "") + (p.caption || "") + "\n\nMiniTrend Kids — " + window.location.origin;
+    if (navigator.share) navigator.share({ title: p.title || "MiniTrend Kids", text: txt, url: window.location.origin }).catch(function () {});
+    else if (typeof window.copyTextToClipboard === "function") window.copyTextToClipboard(txt, "Copy ကူးပြီးပါပြီ");
+    else if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {});
+  };
+  window.mtOpenProd = function (id) { if (typeof window.openProductModal === "function") window.openProductModal(id); };
+
+  function renderCustomerFeed() {
+    var listEl = document.getElementById("mt-feed-list");
+    if (!listEl) return;
+    var filtered = mtFeedPosts.filter(function (p) { return mtFeedFilter === "all" || p.postType === mtFeedFilter; });
+    if (!filtered.length) {
+      listEl.innerHTML = '<div class="bg-white rounded-2xl border border-pink-100 p-8 text-center"><div class="text-3xl mb-2">🧸</div><p class="text-sm font-semibold text-gray-700 mb-3">ပို့စ်အသစ် မရှိသေးပါ</p><button type="button" onclick="window.mtSwitchCustomerTab(\'products\')" class="px-4 py-2 rounded-xl bg-pink-600 text-white text-xs font-semibold">🛍️ ပစ္စည်းများကြည့်မည်</button></div>';
+      return;
+    }
+    listEl.innerHTML = filtered.map(function (p) {
+      var av = p.profileAvatar ? getSafeImg(p.profileAvatar, 120) : "./icon.png?v=3";
+      var liked = mtLikedIds.indexOf(p.postId) !== -1;
+      var cap = String(p.caption || "");
+      var capHtml = cap.length > 160
+        ? '<div id="mt-cs-' + safeEsc(p.postId) + '" class="text-[13.5px] text-gray-700 leading-relaxed whitespace-pre-line">' + safeEsc(cap.slice(0, 160) + "...") + ' <button type="button" onclick="window.mtExpandCap(\'' + safeEsc(p.postId) + '\')" class="text-pink-600 font-semibold text-xs">ပိုမိုဖတ်ရန်</button></div><div id="mt-cf-' + safeEsc(p.postId) + '" class="hidden text-[13.5px] text-gray-700 leading-relaxed whitespace-pre-line">' + safeEsc(cap) + '</div>'
+        : (cap ? '<div class="text-[13.5px] text-gray-700 leading-relaxed whitespace-pre-line">' + safeEsc(cap) + '</div>' : "");
+      var yt = parseYoutube(p.youtubeUrl), ytHtml = "";
+      if (yt) {
+        var bid = "mt-yt-" + p.postId;
+        ytHtml = '<div class="mt-2.5 ' + (yt.isShort ? "px-3" : "") + '"><div id="' + safeEsc(bid) + '" class="' + (yt.isShort ? "mt-yt-frame-9x16" : "mt-yt-frame-16x9") + ' cursor-pointer" onclick="window.mtPlayYt(\'' + safeEsc(bid) + '\',\'' + safeEsc(yt.embedUrl) + '\')"><img src="' + safeEsc(yt.thumb) + '" loading="lazy" /><div class="absolute inset-0 bg-black/25 flex items-center justify-center"><div class="w-14 h-14 rounded-full bg-pink-600/95 text-white flex items-center justify-center shadow-lg text-2xl pl-1">▶</div></div></div></div>';
+      }
+      var imgHtml = p.imageUrl ? '<div class="mt-2.5"><img src="' + safeEsc(getSafeImg(p.imageUrl, 900)) + '" loading="lazy" class="w-full max-h-[440px] object-cover bg-pink-50/40" /></div>' : "";
+      var prod = findLinkedProduct(p.linkedProduct), prodHtml = "";
+      if (prod) {
+        var pImg = (prod.colors && prod.colors[0] && prod.colors[0].img) ? getSafeImg(prod.colors[0].img, 240) : "./icon.png?v=3";
+        var pr = prod.minPrice || (prod.prices && prod.prices.find(function (x) { return Number(x) > 0; })) || 0;
+        var op = Number(prod.origPrice) || 0, inS = Number(prod.totalStock) > 0;
+        prodHtml = '<div class="mx-3.5 mt-3 p-2.5 rounded-xl bg-pink-50/70 border border-pink-200/80 flex items-center gap-3"><img src="' + safeEsc(pImg) + '" class="w-16 h-16 rounded-xl object-cover bg-white border border-pink-100 shrink-0" /><div class="min-w-0 flex-1"><div class="text-xs font-bold text-gray-800 line-clamp-2">' + safeEsc(prod.name) + '</div><div class="flex items-center gap-1.5 mt-1"><span class="text-sm font-extrabold text-pink-600">' + safeEsc(formatKs(pr)) + '</span>' + (op > pr ? '<span class="text-[11px] text-gray-400 line-through">' + safeEsc(formatKs(op)) + '</span>' : '') + '</div><div class="text-[10px] mt-0.5 ' + (inS ? "text-emerald-600 font-semibold" : "text-red-500") + '">' + (inS ? "✅ မှာယူနိုင်ပါသည်" : "❌ ပစ္စည်းပြတ်") + '</div></div><button type="button" onclick="window.mtOpenProd(\'' + safeEsc(prod.id) + '\')" class="shrink-0 px-3 py-2 rounded-xl bg-pink-600 text-white text-xs font-bold">🛍️ မှာမည်</button></div>';
+      }
+      return '<article class="bg-white rounded-2xl border border-pink-100/90 shadow-sm overflow-hidden">' +
+        '<div class="flex items-center justify-between gap-2 px-3.5 pt-3.5 pb-2"><div class="flex items-center gap-2.5 min-w-0"><img src="' + safeEsc(av) + '" onerror="this.src=\'./icon.png?v=3\'" class="w-10 h-10 rounded-full object-cover border border-pink-200 shrink-0" /><div class="min-w-0"><div class="flex items-center gap-1"><span class="text-sm font-bold text-gray-900 truncate">' + safeEsc(p.profileName || "MiniTrend Kids") + '</span>' + (p.pinned ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">📌</span>' : '') + '</div><div class="text-[11px] text-gray-400">' + safeEsc(p.createdAt) + '</div></div></div><span class="shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full border ' + badgeCls(p.postType) + '">' + safeEsc(formatBadge(p.postType, p.badgeText)) + '</span></div>' +
+        '<div class="px-3.5">' + (p.title ? '<h3 class="text-[15px] font-bold text-gray-900 mb-1">' + safeEsc(p.title) + '</h3>' : '') + capHtml + '</div>' +
+        ytHtml + imgHtml + prodHtml +
+        '<div class="flex items-center justify-between gap-2 px-3.5 py-2.5 mt-2 border-t border-pink-50">' +
+          '<button type="button" onclick="window.mtLikePost(\'' + safeEsc(p.postId) + '\')" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold ' + (liked ? "bg-pink-50 text-pink-600" : "text-gray-600") + '"><span>' + (liked ? "❤️" : "🤍") + '</span><span>နှစ်သက် (' + (Number(p.likes) || 0) + ')</span></button>' +
+          '<button type="button" onclick="window.mtSharePost(\'' + safeEsc(p.postId) + '\')" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold text-gray-600"><span>📤</span><span>မျှဝေမည်</span></button>' +
+          (prod ? '<button type="button" onclick="window.mtOpenProd(\'' + safeEsc(prod.id) + '\')" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold text-pink-600 bg-pink-50/70"><span>🛍️</span><span>ကြည့်မည်</span></button>' : '') +
+        '</div></article>';
+    }).join("");
+  }
+
+  // Admin "📰 Feed" Tab (Auto-injected next to Banners)
+  function ensureAdminFeedUI() {
+    if (!isAdminMode() || document.getElementById("adm-tab-feed")) return;
+    var bTab = document.getElementById("adm-tab-banners"), bPanel = document.getElementById("adm-panel-banners");
+    if (!bTab || !bPanel) return;
+
+    var tabBtn = document.createElement("button");
+    tabBtn.type = "button"; tabBtn.id = "adm-tab-feed";
+    tabBtn.className = bTab.className.replace(/bg-pink-600|text-white|border-pink-600/g, "").trim();
+    tabBtn.innerHTML = "📰 Feed";
+    tabBtn.onclick = function () { if (typeof window.switchAdminTab === "function") window.switchAdminTab("feed"); };
+    bTab.parentNode.insertBefore(tabBtn, bTab.nextSibling);
+
+    var panel = document.createElement("div");
+    panel.id = "adm-panel-feed"; panel.className = "hidden space-y-5";
+    panel.innerHTML =
+      '<div class="bg-white rounded-2xl border border-pink-100 shadow-sm p-4 sm:p-5">' +
+        '<div class="flex items-center justify-between gap-2 mb-4"><h3 id="mt-af-head" class="text-base font-bold text-gray-800">📰 Feed ပို့စ်အသစ် တင်ရန်</h3><button type="button" id="mt-af-cancel" onclick="window.mtAdmResetFeed()" class="hidden text-xs px-3 py-1.5 rounded-lg bg-gray-100 font-semibold">ပယ်ဖျက်</button></div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+          '<div><label class="block text-xs font-semibold mb-1">ပို့စ်အမျိုးအစား</label><select id="mt-af-type" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"><option value="video">🎓 ကလေးပညာပေး ဗီဒီယို (YouTube)</option><option value="promo">🏷️ ဆိုင်ရှင် Promo ပစ္စည်း</option><option value="new">✨ ပစ္စည်းအသစ်</option><option value="tips">👶 ကလေးဗဟုသုတ</option></select></div>' +
+          '<div><label class="block text-xs font-semibold mb-1">Badge စာသား (Optional)</label><input id="mt-af-badge" type="text" placeholder="အထူးလျှော့ဈေး / ပညာပေး" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" /></div>' +
+          '<div><label class="block text-xs font-semibold mb-1">Profile အမည်</label><input id="mt-af-pname" type="text" value="MiniTrend Kids" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" /></div>' +
+          '<div><label class="block text-xs font-semibold mb-1">Profile Logo (Optional)</label><div class="flex items-center gap-2"><img id="mt-af-av-prev" src="./icon.png?v=3" class="w-9 h-9 rounded-full object-cover border border-pink-200 shrink-0" /><input id="mt-af-av-file" type="file" accept="image/*" onchange="window.mtAdmAvFile(this)" class="w-full text-xs" /></div></div>' +
+        '</div>' +
+        '<div class="mt-3"><label class="block text-xs font-semibold mb-1">ခေါင်းစဉ် (Optional)</label><input id="mt-af-title" type="text" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" /></div>' +
+        '<div class="mt-3"><label class="block text-xs font-semibold mb-1">Caption / အကြောင်းအရာ</label><textarea id="mt-af-cap" rows="3" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"></textarea></div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">' +
+          '<div><label class="block text-xs font-semibold mb-1">YouTube Video / Shorts Link</label><input id="mt-af-yt" type="url" placeholder="https://youtu.be/..." oninput="window.mtAdmYtPrev()" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" /><div id="mt-af-yt-prev" class="hidden mt-2 rounded-xl overflow-hidden border"></div></div>' +
+          '<div><label class="block text-xs font-semibold mb-1">ဓာတ်ပုံတင်ရန် (Optional)</label><input id="mt-af-img-file" type="file" accept="image/*" onchange="window.mtAdmImgFile(this)" class="w-full text-xs mb-2" /><div id="mt-af-img-wrap" class="hidden relative inline-block"><img id="mt-af-img-prev" src="" class="h-24 rounded-xl object-cover border" /><button type="button" onclick="window.mtAdmClearImg()" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold">×</button></div></div>' +
+        '</div>' +
+        '<div class="mt-3 p-3 rounded-xl bg-pink-50/60 border border-pink-100"><label class="block text-xs font-semibold text-pink-800 mb-1">🛍️ ချိတ်ဆက်မည့် ပစ္စည်း (Promo အတွက်)</label><input id="mt-af-psearch" type="text" placeholder="ပစ္စည်းအမည် ရှာရန်..." oninput="window.mtAdmFillProds(this.value)" class="w-full rounded-lg border border-pink-200 bg-white px-3 py-1.5 text-xs mb-2" /><select id="mt-af-lprod" class="w-full rounded-lg border border-pink-200 bg-white px-3 py-2 text-xs"><option value="">-- ပစ္စည်း မချိတ်ဆက်ပါ --</option></select></div>' +
+        '<div class="flex flex-wrap gap-4 mt-3"><label class="inline-flex items-center gap-2 text-xs font-semibold"><input id="mt-af-pin" type="checkbox" /><span>📌 Pin ထားမည်</span></label><label class="inline-flex items-center gap-2 text-xs font-semibold"><input id="mt-af-act" type="checkbox" checked /><span>👁️ Active</span></label></div>' +
+        '<div class="mt-4 flex items-center gap-2"><button type="button" id="mt-af-save" onclick="window.mtAdmSaveFeed()" class="px-5 py-2.5 rounded-xl bg-pink-600 text-white text-sm font-bold">🚀 Feed ပို့စ် တင်မည်</button><span id="mt-af-st" class="text-xs text-gray-500"></span></div>' +
+      '</div>' +
+      '<div class="bg-white rounded-2xl border border-pink-100 shadow-sm p-4 sm:p-5"><div class="flex items-center justify-between mb-3"><h3 class="text-sm font-bold">📋 တင်ထားသော Feed ပို့စ်များ</h3><button type="button" onclick="window.mtAdmLoadFeed()" class="text-xs px-3 py-1.5 rounded-lg bg-pink-50 text-pink-700 font-semibold">🔄 Refresh</button></div><div id="mt-adm-feed-list" class="space-y-3 text-xs text-gray-500"></div></div>';
+    bPanel.parentNode.insertBefore(panel, bPanel.nextSibling);
+
+    if (typeof window.switchAdminTab === "function" && !window.__mtFeedSwWrapped) {
+      var orig = window.switchAdminTab; window.__mtFeedSwWrapped = true;
+      window.switchAdminTab = function (tab) {
+        var fp = document.getElementById("adm-panel-feed"), fb = document.getElementById("adm-tab-feed");
+        if (tab === "feed") {
+          document.querySelectorAll('[id^="adm-panel-"]').forEach(function (x) { x.classList.add("hidden"); });
+          document.querySelectorAll('[id^="adm-tab-"]').forEach(function (x) { x.classList.remove("bg-pink-600", "text-white", "border-pink-600"); });
+          if (fp) fp.classList.remove("hidden");
+          if (fb) fb.classList.add("bg-pink-600", "text-white", "border-pink-600");
+          window.mtAdmFillProds(""); window.mtAdmLoadFeed(); return;
+        }
+        if (fp) fp.classList.add("hidden");
+        if (fb) fb.classList.remove("bg-pink-600", "text-white", "border-pink-600");
+        return orig.apply(this, arguments);
+      };
+    }
+  }
+
+  window.mtAdmFillProds = function (q) {
+    var sel = document.getElementById("mt-af-lprod"); if (!sel) return;
+    var cur = sel.value, list = (typeof allProducts !== "undefined" && Array.isArray(allProducts)) ? allProducts : [], s = String(q || "").trim().toLowerCase();
+    var opts = ['<option value="">-- ပစ္စည်း မချိတ်ဆက်ပါ --</option>'];
+    list.forEach(function (p) {
+      if (p && p.name && (!s || p.name.toLowerCase().indexOf(s) !== -1)) opts.push('<option value="' + safeEsc(p.name) + '">' + safeEsc(p.name + (p.minPrice ? " (" + formatKs(p.minPrice) + ")" : "")) + '</option>');
+    });
+    sel.innerHTML = opts.join(""); if (cur) sel.value = cur;
+  };
+  window.mtAdmYtPrev = function () {
+    var inp = document.getElementById("mt-af-yt"), w = document.getElementById("mt-af-yt-prev"); if (!inp || !w) return;
+    var yt = parseYoutube(inp.value);
+    if (!yt) { w.classList.add("hidden"); w.innerHTML = ""; return; }
+    w.classList.remove("hidden"); w.innerHTML = '<img src="' + safeEsc(yt.thumb) + '" class="w-full h-32 object-cover" />';
+  };
+  window.mtAdmAvFile = function (inp) { if (inp.files && inp.files[0]) compressImg(inp.files[0], 240, 0.85).then(function (d) { mtAdminAvatarBase64 = d; var i = document.getElementById("mt-af-av-prev"); if (i) i.src = d; }); };
+  window.mtAdmImgFile = function (inp) { if (inp.files && inp.files[0]) compressImg(inp.files[0], 900, 0.82).then(function (d) { mtAdminImageBase64 = d; mtAdminClearImage = false; var i = document.getElementById("mt-af-img-prev"), w = document.getElementById("mt-af-img-wrap"); if (i) i.src = d; if (w) w.classList.remove("hidden"); }); };
+  window.mtAdmClearImg = function () { mtAdminImageBase64 = ""; mtAdminClearImage = true; var f = document.getElementById("mt-af-img-file"), w = document.getElementById("mt-af-img-wrap"); if (f) f.value = ""; if (w) w.classList.add("hidden"); };
+  window.mtAdmResetFeed = function () {
+    mtAdminEditingPostId = ""; mtAdminImageBase64 = ""; mtAdminAvatarBase64 = ""; mtAdminClearImage = false;
+    var sv = function (id, v) { var e = document.getElementById(id); if (e) e.value = v; };
+    sv("mt-af-type", "video"); sv("mt-af-badge", ""); sv("mt-af-pname", "MiniTrend Kids"); sv("mt-af-title", ""); sv("mt-af-cap", ""); sv("mt-af-yt", ""); sv("mt-af-lprod", ""); sv("mt-af-psearch", ""); sv("mt-af-img-file", ""); sv("mt-af-av-file", "");
+    var av = document.getElementById("mt-af-av-prev"); if (av) av.src = "./icon.png?v=3";
+    var yw = document.getElementById("mt-af-yt-prev"); if (yw) { yw.classList.add("hidden"); yw.innerHTML = ""; }
+    var iw = document.getElementById("mt-af-img-wrap"); if (iw) iw.classList.add("hidden");
+    var pe = document.getElementById("mt-af-pin"), ae = document.getElementById("mt-af-act"); if (pe) pe.checked = false; if (ae) ae.checked = true;
+    var h = document.getElementById("mt-af-head"), b = document.getElementById("mt-af-save"), c = document.getElementById("mt-af-cancel");
+    if (h) h.textContent = "📰 Feed ပို့စ်အသစ် တင်ရန်"; if (b) b.textContent = "🚀 Feed ပို့စ် တင်မည်"; if (c) c.classList.add("hidden");
+  };
+  window.mtAdmEditFeed = function (id) {
+    var p = mtAdminFeedPosts.find(function (x) { return x.postId === id; }); if (!p) return;
+    mtAdminEditingPostId = p.postId; mtAdminImageBase64 = ""; mtAdminAvatarBase64 = ""; mtAdminClearImage = false;
+    window.mtAdmFillProds("");
+    var sv = function (k, v) { var e = document.getElementById(k); if (e) e.value = v || ""; };
+    sv("mt-af-type", p.postType || "video"); sv("mt-af-badge", p.badgeText); sv("mt-af-pname", p.profileName || "MiniTrend Kids"); sv("mt-af-title", p.title); sv("mt-af-cap", p.caption); sv("mt-af-yt", p.youtubeUrl); sv("mt-af-lprod", p.linkedProduct);
+    var av = document.getElementById("mt-af-av-prev"); if (av) av.src = p.profileAvatar ? getSafeImg(p.profileAvatar, 120) : "./icon.png?v=3";
+    window.mtAdmYtPrev();
+    var iw = document.getElementById("mt-af-img-wrap"), ie = document.getElementById("mt-af-img-prev");
+    if (p.imageUrl && iw && ie) { ie.src = getSafeImg(p.imageUrl, 400); iw.classList.remove("hidden"); } else if (iw) iw.classList.add("hidden");
+    var pe = document.getElementById("mt-af-pin"), ae = document.getElementById("mt-af-act"); if (pe) pe.checked = !!p.pinned; if (ae) ae.checked = p.active !== false;
+    var h = document.getElementById("mt-af-head"), b = document.getElementById("mt-af-save"), c = document.getElementById("mt-af-cancel");
+    if (h) h.textContent = "✏️ Feed ပို့စ် ပြင်ဆင်ရန်"; if (b) b.textContent = "💾 သိမ်းမည်"; if (c) c.classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  window.mtAdmSaveFeed = function () {
+    var api = getApiUrl(); if (!api) return;
+    var gv = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : ""; };
+    var st = document.getElementById("mt-af-st"), btn = document.getElementById("mt-af-save");
+    if (!gv("mt-af-cap") && !gv("mt-af-title") && !gv("mt-af-yt") && !mtAdminImageBase64) { alert("Caption သို့မဟုတ် YouTube Link သို့မဟုတ် ဓာတ်ပုံ ထည့်ပေးပါ။"); return; }
+    if (btn) btn.disabled = true; if (st) st.textContent = "သိမ်းနေပါသည်...";
+    fetch(api, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "adminSaveFeedPost", adminKey: getAdminKey(), postId: mtAdminEditingPostId,
+        postType: gv("mt-af-type") || "video", profileName: gv("mt-af-pname") || "MiniTrend Kids",
+        badgeText: gv("mt-af-badge"), title: gv("mt-af-title"), caption: gv("mt-af-cap"),
+        youtubeUrl: gv("mt-af-yt"), linkedProduct: gv("mt-af-lprod"),
+        imageBase64: mtAdminImageBase64, avatarBase64: mtAdminAvatarBase64, clearImage: mtAdminClearImage,
+        pinned: !!(document.getElementById("mt-af-pin") && document.getElementById("mt-af-pin").checked),
+        active: !!(document.getElementById("mt-af-act") && document.getElementById("mt-af-act").checked)
+      })
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      if (btn) btn.disabled = false;
+      if (res && res.ok) { if (st) st.textContent = "✅ သိမ်းပြီးပါပြီ"; window.mtAdmResetFeed(); window.mtAdmLoadFeed(); setTimeout(function () { if (st) st.textContent = ""; }, 2500); }
+      else if (st) st.textContent = "❌ " + ((res && res.error) || "မအောင်မြင်ပါ");
+    }).catch(function () { if (btn) btn.disabled = false; if (st) st.textContent = "❌ ချိတ်ဆက်မှု မအောင်မြင်ပါ"; });
+  };
+  window.mtAdmLoadFeed = function () {
+    var box = document.getElementById("mt-adm-feed-list"), api = getApiUrl(); if (!box || !api) return;
+    box.innerHTML = "ဖတ်နေပါသည်...";
+    fetch(api + "?action=getFeedPosts&includeHidden=1&adminKey=" + encodeURIComponent(getAdminKey()) + "&_t=" + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        mtAdminFeedPosts = (res && res.ok && Array.isArray(res.posts)) ? res.posts : [];
+        if (!mtAdminFeedPosts.length) { box.innerHTML = "Feed ပို့စ် မရှိသေးပါ။"; return; }
+        box.innerHTML = mtAdminFeedPosts.map(function (p) {
+          return '<div class="p-3 rounded-xl border ' + (p.active ? "border-pink-100 bg-white" : "border-gray-200 bg-gray-50 opacity-75") + ' flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+            '<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-1.5 mb-1"><span class="font-bold text-gray-800">' + safeEsc(p.profileName) + '</span><span class="text-[10px] px-2 py-0.5 rounded-full border ' + badgeCls(p.postType) + '">' + safeEsc(formatBadge(p.postType, p.badgeText)) + '</span>' + (p.pinned ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">📌 Pin</span>' : '') + (!p.active ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-200">ဖွက်ထား</span>' : '') + '<span class="text-[10px] text-gray-400">❤️ ' + (Number(p.likes) || 0) + '</span></div><div class="text-gray-700 line-clamp-2">' + safeEsc(p.title || p.caption || "(No text)") + '</div>' + (p.linkedProduct ? '<div class="text-[11px] text-pink-600 font-semibold mt-0.5">🛍️ ' + safeEsc(p.linkedProduct) + '</div>' : '') + '</div>' +
+            '<div class="flex flex-wrap gap-1.5 shrink-0"><button type="button" onclick="window.mtAdmToggle(\'' + safeEsc(p.postId) + '\',\'pinned\')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-semibold">' + (p.pinned ? "Unpin" : "📌 Pin") + '</button><button type="button" onclick="window.mtAdmToggle(\'' + safeEsc(p.postId) + '\',\'active\')" class="px-2.5 py-1 rounded-lg bg-gray-100 font-semibold">' + (p.active ? "ဖွက်မည်" : "ပြမည်") + '</button><button type="button" onclick="window.mtAdmEditFeed(\'' + safeEsc(p.postId) + '\')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold">✏️ ပြင်</button><button type="button" onclick="window.mtAdmDelFeed(\'' + safeEsc(p.postId) + '\')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 font-semibold">🗑️ ဖျက်</button></div></div>';
+        }).join("");
+      });
+  };
+  window.mtAdmToggle = function (id, f) {
+    var api = getApiUrl(); if (!api) return;
+    fetch(api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "adminToggleFeedPost", adminKey: getAdminKey(), postId: id, field: f }) }).then(function () { window.mtAdmLoadFeed(); });
+  };
+  window.mtAdmDelFeed = function (id) {
+    if (!confirm("ဤ Feed ပို့စ်ကို ဖျက်မည်မှာ သေချာပါသလား?")) return;
+    var api = getApiUrl(); if (!api) return;
+    fetch(api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "adminDeleteFeedPost", adminKey: getAdminKey(), postId: id }) }).then(function () { window.mtAdmLoadFeed(); });
+  };
+
+  function initFeed() {
+    if (isAdminMode()) { ensureAdminFeedUI(); setTimeout(ensureAdminFeedUI, 800); return; }
+    var nav = document.getElementById("mt-bottom-nav"); if (nav) nav.classList.remove("hidden");
+    ensureFeedSection(); syncBadges();
+    if (typeof window.updateCartBadge === "function" && !window.__mtCBW) { var o1 = window.updateCartBadge; window.__mtCBW = true; window.updateCartBadge = function () { var r = o1.apply(this, arguments); syncBadges(); return r; }; }
+    if (typeof window.updateSavedBadge === "function" && !window.__mtSBW) { var o2 = window.updateSavedBadge; window.__mtSBW = true; window.updateSavedBadge = function () { var r = o2.apply(this, arguments); syncBadges(); return r; }; }
+    var sInp = document.querySelector('#customer-view input[type="search"], #customer-view input[id*="search"]');
+    if (sInp) sInp.addEventListener("input", function () { if (this.value.trim() && mtActiveCustomerTab === "feed") window.mtSwitchCustomerTab("products"); });
+    var qs = new URLSearchParams(window.location.search);
+    window.mtSwitchCustomerTab((qs.get("product") || qs.get("cat")) ? "products" : "feed");
+    var tries = 0, tm = setInterval(function () {
+      tries++;
+      if (typeof allProducts !== "undefined" && Array.isArray(allProducts) && allProducts.length > 0) {
+        clearInterval(tm); if (mtFeedLoaded && mtActiveCustomerTab === "feed") renderCustomerFeed();
+      } else if (tries > 40) clearInterval(tm);
+    }, 400);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(initFeed, 60); });
+  else setTimeout(initFeed, 60);
+})();
+</script>
 </body>
 </html>
