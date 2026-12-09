@@ -10786,16 +10786,62 @@
   };
 
   window.mtLoadCustomerFeed = function (force) {
+    var CACHE_KEY = "mt_feed_posts_cache_v1";
     var listEl = document.getElementById("mt-feed-list");
     if (mtFeedLoaded && !force) { renderCustomerFeed(); return; }
-    if (listEl) listEl.innerHTML = '<div class="bg-white rounded-2xl border border-pink-100 p-6 text-center text-sm text-gray-500">Feed ပို့စ်များကို ဖွင့်နေပါသည်...</div>';
+
+    var hasCached = false;
+    var prevJson = "";
+    if (!force) {
+      try {
+        var rawCache = localStorage.getItem(CACHE_KEY);
+        if (rawCache) {
+          var cachedPosts = JSON.parse(rawCache);
+          if (Array.isArray(cachedPosts) && cachedPosts.length > 0) {
+            mtFeedPosts = cachedPosts;
+            mtFeedLoaded = true;
+            hasCached = true;
+            prevJson = rawCache;
+            renderCustomerFeed();
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (!hasCached && listEl) {
+      listEl.innerHTML = '<div class="bg-white rounded-2xl border border-pink-100 p-6 text-center text-sm text-gray-500">Feed ပို့စ်များကို ဖွင့်နေပါသည်...</div>';
+    }
+
     var api = getApiUrl();
     if (!api) return;
+
     fetch(api + "?action=getFeedPosts&_t=" + Date.now())
       .then(function (r) { return r.json(); })
-      .then(function (res) { mtFeedLoaded = true; mtFeedPosts = (res && res.ok && Array.isArray(res.posts)) ? res.posts : []; renderCustomerFeed(); })
+      .then(function (res) {
+        var freshPosts = (res && res.ok && Array.isArray(res.posts)) ? res.posts : [];
+        var freshJson = "";
+        try {
+          freshJson = JSON.stringify(freshPosts);
+          localStorage.setItem(CACHE_KEY, freshJson);
+        } catch (e) {}
+
+        mtFeedLoaded = true;
+        mtFeedPosts = freshPosts;
+
+        if (!hasCached) {
+          renderCustomerFeed();
+        } else if (freshJson !== prevJson) {
+          var activeList = document.getElementById("mt-feed-list");
+          var isPlayingVideo = !!(activeList && activeList.querySelector('iframe[data-mt-yt="1"]'));
+          if (!isPlayingVideo) {
+            renderCustomerFeed();
+          }
+        }
+      })
       .catch(function () {
-        if (listEl) listEl.innerHTML = '<div class="bg-white rounded-2xl border border-pink-100 p-6 text-center"><p class="text-sm text-gray-600 mb-3">Feed ချိတ်ဆက်မှု အဆင်မပြေပါ။</p><button type="button" onclick="window.mtLoadCustomerFeed(true)" class="px-4 py-2 rounded-xl bg-pink-600 text-white text-xs font-semibold">ပြန်ကြိုးစားမည်</button></div>';
+        if (!hasCached && listEl) {
+          listEl.innerHTML = '<div class="bg-white rounded-2xl border border-pink-100 p-6 text-center"><p class="text-sm text-gray-600 mb-3">Feed ချိတ်ဆက်မှု အဆင်မပြေပါ။</p><button type="button" onclick="window.mtLoadCustomerFeed(true)" class="px-4 py-2 rounded-xl bg-pink-600 text-white text-xs font-semibold">ပြန်ကြိုးစားမည်</button></div>';
+        }
       });
   };
 
