@@ -11084,6 +11084,46 @@
     if (sInp) sInp.addEventListener("input", function () { if (this.value.trim() && mtActiveCustomerTab === "feed") window.mtSwitchCustomerTab("products"); });
     var qs = new URLSearchParams(window.location.search);
     window.mtSwitchCustomerTab((qs.get("product") || qs.get("cat")) ? "products" : "feed");
+    var mtFeedGuardArmed = false;
+    function hasOpenModal() {
+      var modals = document.querySelectorAll('[id$="-modal"]:not(.hidden)');
+      for (var i = 0; i < modals.length; i++) {
+        if (modals[i].offsetParent !== null) return true;
+      }
+      return false;
+    }
+    function armFeedBackGuard() {
+      if (mtFeedGuardArmed || isAdminMode()) return;
+      try {
+        history.pushState({ mtFeedGuard: true }, "");
+        mtFeedGuardArmed = true;
+      } catch (e) {}
+    }
+    window.addEventListener("scroll", function () {
+      if (isAdminMode() || hasOpenModal()) return;
+      if (window.scrollY > 120 || mtActiveCustomerTab === "products") {
+        armFeedBackGuard();
+      }
+    }, { passive: true });
+    var origSwitchForBack = window.mtSwitchCustomerTab;
+    window.mtSwitchCustomerTab = function (tab) {
+      var r = origSwitchForBack.apply(this, arguments);
+      if (tab === "products") armFeedBackGuard();
+      return r;
+    };
+    window.addEventListener("popstate", function () {
+      if (isAdminMode() || hasOpenModal()) return;
+      if (mtActiveCustomerTab === "products") {
+        mtFeedGuardArmed = false;
+        window.mtSwitchCustomerTab("feed");
+        return;
+      }
+      if (mtFeedGuardArmed || window.scrollY > 120) {
+        mtFeedGuardArmed = false;
+        if (typeof window.mtPauseAllFeedVideos === "function") window.mtPauseAllFeedVideos();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
     var tries = 0, tm = setInterval(function () {
       tries++;
       if (typeof allProducts !== "undefined" && Array.isArray(allProducts) && allProducts.length > 0) {
