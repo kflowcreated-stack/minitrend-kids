@@ -1,4 +1,4 @@
-const CACHE_NAME = "minitrend-app-shell-v11";
+const CACHE_NAME = "minitrend-app-shell-v12";
 const CORE_SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -73,7 +73,7 @@ self.addEventListener("fetch", function(event) {
 
   if (req.mode === "navigate" || (isSameOrigin && (urlObj.pathname.endsWith("/") || urlObj.pathname.endsWith(".html")))) {
     event.respondWith(
-      fetch(req).then(function(netRes) {
+      fetch(req.url, { cache: "no-cache" }).then(function(netRes) {
         if (netRes && netRes.status === 200) {
           const copy = netRes.clone();
           caches.open(CACHE_NAME).then(function(cache) { cache.put(req, copy).catch(function() {}); });
