@@ -10643,8 +10643,15 @@
     var s = String(url).trim(), isShort = /youtube\.com\/shorts\//i.test(s);
     var m = s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
     if (!m) return null;
-    return { id: m[1], isShort: isShort, thumb: "https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg", embedUrl: "https://www.youtube.com/embed/" + m[1] + "?autoplay=1&rel=0&playsinline=1&enablejsapi=1" };
+    return { id: m[1], isShort: isShort, thumb: "https://i.ytimg.com/vi/" + m[1] + (isShort ? "/oardefault.jpg" : "/maxresdefault.jpg"), embedUrl: "https://www.youtube.com/embed/" + m[1] + "?autoplay=1&rel=0&playsinline=1&enablejsapi=1" };
   }
+  window.mtYtThumbFallback = function (img, ytId, isShort) {
+    var steps = isShort ? ["oardefault.jpg", "maxresdefault.jpg", "sddefault.jpg", "hqdefault.jpg"] : ["maxresdefault.jpg", "sddefault.jpg", "hqdefault.jpg"];
+    var idx = Number(img.getAttribute("data-yt-step") || "0") + 1;
+    if (idx >= steps.length) return;
+    img.setAttribute("data-yt-step", String(idx));
+    img.src = "https://i.ytimg.com/vi/" + ytId + "/" + steps[idx];
+  };
   function formatBadge(type, custom) {
     if (custom) return custom;
     return ({ video: "🎓 ကလေးပညာပေး", promo: "🏷️ ဆိုင်ရှင် Promo", new: "✨ ပစ္စည်းအသစ်", tips: "👶 ဗဟုသုတ" })[type] || "📰 Feed";
@@ -10965,7 +10972,8 @@
       var yt = parseYoutube(p.youtubeUrl), ytHtml = "";
       if (yt) {
         var bid = "mt-yt-" + p.postId;
-        ytHtml = '<div class="mt-2.5 ' + (yt.isShort ? "px-3" : "") + '"><div id="' + safeEsc(bid) + '" class="' + (yt.isShort ? "mt-yt-frame-9x16" : "mt-yt-frame-16x9") + ' cursor-pointer" onclick="window.mtPlayYt(\'' + safeEsc(bid) + '\',\'' + safeEsc(yt.embedUrl) + '\')"><img src="' + safeEsc(yt.thumb) + '" loading="lazy" /><div class="absolute inset-0 bg-black/25 flex items-center justify-center"><div class="w-14 h-14 rounded-full bg-pink-600/95 text-white flex items-center justify-center shadow-lg text-2xl pl-1">▶</div></div></div></div>';
+        var ytFb = "window.mtYtThumbFallback(this,'" + safeEsc(yt.id) + "'," + (yt.isShort ? "true" : "false") + ")";
+        ytHtml = '<div class="mt-2.5 ' + (yt.isShort ? "px-3" : "") + '"><div id="' + safeEsc(bid) + '" class="' + (yt.isShort ? "mt-yt-frame-9x16" : "mt-yt-frame-16x9") + ' cursor-pointer" onclick="window.mtPlayYt(\'' + safeEsc(bid) + '\',\'' + safeEsc(yt.embedUrl) + '\')"><img src="' + safeEsc(yt.thumb) + '" data-yt-step="0" onerror="' + ytFb + '" onload="if(this.naturalWidth<=120){' + ytFb + '}" loading="lazy" /><div class="absolute inset-0 bg-black/25 flex items-center justify-center"><div class="w-14 h-14 rounded-full bg-pink-600/95 text-white flex items-center justify-center shadow-lg text-2xl pl-1">▶</div></div></div></div>';
       }
       var imgHtml = p.imageUrl ? '<div class="mt-2.5"><img src="' + safeEsc(getSafeImg(p.imageUrl, 900)) + '" loading="lazy" class="w-full max-h-[440px] object-cover bg-pink-50/40" /></div>' : "";
       var prod = findLinkedProduct(p.linkedProduct), prodHtml = "";
