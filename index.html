@@ -183,12 +183,6 @@
           </div>
         </button>
         <div class="flex items-center gap-1.5 shrink-0">
-          <div id="btn-install-app" class="hidden flex items-center gap-0.5 shrink-0">
-            <span class="gps-arrow-nudge text-pink-600 text-base font-black leading-none" aria-hidden="true">➜</span>
-            <button type="button" onclick="triggerCustomerInstall()" class="install-btn-pulse bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white border-2 border-pink-200 text-xs font-extrabold px-2.5 py-1.5 rounded-xl shadow-md flex items-center gap-1" title="App ဒေါင်းမည်">
-              <span class="text-sm leading-none">📲</span><span class="text-[11px]">App</span>
-            </button>
-          </div>
           <button type="button" onclick="openSizeCalcModal()" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] sm:text-xs font-extrabold px-2 py-2 rounded-xl flex items-center gap-1" title="ကလေး Size တိုင်းမည်">
             📏 <span>Size တိုင်း</span>
           </button>
@@ -2289,7 +2283,7 @@
       if (!sec || !track || !dots) return;
 
       const visibleBanners = homeBanners.filter(b => b && b.active !== false && (b.image || b.title || b.subtitle));
-      if (visibleBanners.length === 0) {
+      if (visibleBanners.length === 0 || window.__mtActiveCustomerTab !== 'products') {
         sec.classList.add('hidden');
         if (bannerAutoTimer) { clearInterval(bannerAutoTimer); bannerAutoTimer = null; }
         return;
@@ -10704,7 +10698,20 @@
     sec = document.createElement("section");
     sec.id = "mt-customer-feed-section";
     sec.className = "hidden max-w-2xl mx-auto px-3.5 pt-3 pb-6";
+    var isInstalled = (typeof window.isStandaloneApp === "function" && window.isStandaloneApp());
     sec.innerHTML =
+      '<div id="mt-feed-install-card" class="' + (isInstalled ? 'hidden ' : '') + 'mb-3.5 bg-gradient-to-r from-pink-50 via-rose-50 to-pink-100/80 border border-pink-200 rounded-2xl p-3 shadow-sm flex items-center justify-between gap-2.5">' +
+        '<div class="flex items-center gap-3 min-w-0">' +
+          '<img src="./icon.png?v=3" alt="MiniTrend Kids App" class="w-14 h-14 rounded-2xl object-cover shadow-md border-2 border-white shrink-0" />' +
+          '<div class="min-w-0">' +
+            '<p class="text-sm font-extrabold text-gray-900 leading-tight truncate">MiniTrend Kids App</p>' +
+            '<p class="text-[11px] font-bold text-gray-600 mt-0.5 truncate">အက်ပ်ကို အခုပဲ ဒေါင်းလုဒ်လုပ်ပါ</p>' +
+          '</div>' +
+        '</div>' +
+        '<button type="button" onclick="triggerCustomerInstall()" class="install-btn-pulse shrink-0 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-full shadow-md flex items-center gap-1.5">' +
+          '<span class="text-lg leading-none">📲</span><span>App ဒေါင်းမည်</span>' +
+        '</button>' +
+      '</div>' +
       '<div class="flex items-center justify-between gap-2 mb-2.5">' +
         '<div><h2 class="text-base font-bold text-gray-800">📰 MiniTrend Feed</h2><p class="text-[11px] text-gray-500">ကလေးပညာပေး ဗီဒီယိုများ နှင့် အထူး Promo ပစ္စည်းများ</p></div>' +
         '<button type="button" onclick="window.mtSwitchCustomerTab(\'products\')" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-pink-50 text-pink-600 border border-pink-200">🛍️ ပစ္စည်းများ →</button>' +
@@ -10724,6 +10731,10 @@
       '</div>' +
       '<div id="mt-feed-list" class="space-y-4"></div>';
     cust.appendChild(sec);
+    window.addEventListener("appinstalled", function () {
+      var card = document.getElementById("mt-feed-install-card");
+      if (card) card.classList.add("hidden");
+    });
     return sec;
   }
 
@@ -10761,14 +10772,17 @@
 
     var feedSec = ensureFeedSection(), blocks = getStoreBlocks(cust);
     mtActiveCustomerTab = (tab === "products") ? "products" : "feed";
+    window.__mtActiveCustomerTab = mtActiveCustomerTab;
     if (mtActiveCustomerTab === "feed") {
       blocks.forEach(function (el) { if (!el.classList.contains("hidden")) { el.setAttribute("data-mt-vis", "1"); el.classList.add("hidden"); } });
+      if (typeof window.renderHomeBannerSlider === "function") window.renderHomeBannerSlider();
       if (feedSec) feedSec.classList.remove("hidden");
       if (!mtFeedLoaded) window.mtLoadCustomerFeed(false); else renderCustomerFeed();
     } else {
       if (typeof window.mtPauseAllFeedVideos === "function") window.mtPauseAllFeedVideos();
       if (feedSec) feedSec.classList.add("hidden");
       blocks.forEach(function (el) { if (el.getAttribute("data-mt-vis") === "1") { el.classList.remove("hidden"); el.removeAttribute("data-mt-vis"); } });
+      if (typeof window.renderHomeBannerSlider === "function") window.renderHomeBannerSlider();
     }
     ["feed", "products", "saved", "cart"].forEach(function (t) {
       var b = document.getElementById("mt-bnav-" + t);
