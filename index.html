@@ -11361,6 +11361,8 @@
     window.mtSwitchCustomerTab(mtInitTab);
     var mtModalOpenNow = false;
     var mtFromPopstate = false;
+    var mtExitGuardArmed = false;
+    var mtExitToastTimer = null;
     var mtTabScroll = { feed: 0, products: 0 };
     function hasOpenModal() {
       var modals = document.querySelectorAll('[id$="-modal"]:not(.hidden)');
@@ -11378,9 +11380,40 @@
         mtModalObs.observe(mtAllModals[mi], { attributes: true, attributeFilter: ["class", "style"] });
       }
     }
+    function hideExitToast() {
+      var t = document.getElementById("mt-exit-toast");
+      if (t) t.style.opacity = "0";
+      if (mtExitToastTimer) { clearTimeout(mtExitToastTimer); mtExitToastTimer = null; }
+    }
+    function showExitToast() {
+      var t = document.getElementById("mt-exit-toast");
+      if (!t) {
+        t = document.createElement("div");
+        t.id = "mt-exit-toast";
+        t.textContent = "ထွက်ရန် နောက်တစ်ခေါက်နှိပ်ပါ";
+        t.style.cssText = "position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:9999;background:rgba(17,24,39,0.92);color:#fff;font-size:13px;font-weight:600;padding:10px 18px;border-radius:9999px;box-shadow:0 6px 20px rgba(0,0,0,0.22);pointer-events:none;white-space:nowrap;opacity:0;transition:opacity 0.2s ease;";
+        document.body.appendChild(t);
+      }
+      t.style.opacity = "1";
+      if (mtExitToastTimer) clearTimeout(mtExitToastTimer);
+      mtExitToastTimer = setTimeout(function () {
+        t.style.opacity = "0";
+        mtExitToastTimer = null;
+        armExitGuard();
+      }, 2200);
+    }
+    function armExitGuard() {
+      if (mtExitGuardArmed || isAdminMode()) return;
+      try {
+        history.pushState({ mtTab: mtActiveCustomerTab || mtInitTab }, "");
+        mtExitGuardArmed = true;
+      } catch (e) {}
+    }
     try {
-      history.replaceState({ mtTab: mtInitTab }, "");
+      history.replaceState({ mtRootExit: true, mtTab: mtInitTab }, "");
     } catch (e) {}
+    window.addEventListener("touchstart", function () { armExitGuard(); }, { passive: true });
+    window.addEventListener("click", function () { armExitGuard(); }, { passive: true });
     var origSwitchForBack = window.mtSwitchCustomerTab;
     window.mtSwitchCustomerTab = function (tab) {
       var prevTab = mtActiveCustomerTab;
@@ -11389,6 +11422,8 @@
       }
       var r = origSwitchForBack.apply(this, arguments);
       if (!mtFromPopstate && !isAdminMode() && (tab === "feed" || tab === "products") && tab !== prevTab) {
+        hideExitToast();
+        armExitGuard();
         try {
           history.pushState({ mtTab: tab }, "");
         } catch (e) {}
@@ -11401,6 +11436,12 @@
         mtModalOpenNow = hasOpenModal();
         return;
       }
+      if (ev && ev.state && ev.state.mtRootExit) {
+        mtExitGuardArmed = false;
+        showExitToast();
+        return;
+      }
+      hideExitToast();
       var targetTab = ev && ev.state && ev.state.mtTab;
       if ((targetTab === "feed" || targetTab === "products") && targetTab !== mtActiveCustomerTab) {
         mtFromPopstate = true;
