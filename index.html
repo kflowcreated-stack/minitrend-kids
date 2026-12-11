@@ -10936,15 +10936,18 @@
 
   (function initFeedPullToRefresh() {
     if (isAdminMode()) return;
-    if (!document.getElementById("mt-ptr-style")) {
-      var st = document.createElement("style");
-      st.id = "mt-ptr-style";
-      st.textContent = "html, body { overscroll-behavior-y: contain; }";
-      document.head.appendChild(st);
-    }
 
     var startY = 0, startX = 0, pulling = false, pullDist = 0, refreshing = false;
-    var THRESHOLD = 54;
+    var THRESHOLD = 52;
+
+    function getScrollTop() {
+      return Math.max(
+        window.scrollY || 0,
+        window.pageYOffset || 0,
+        document.documentElement ? (document.documentElement.scrollTop || 0) : 0,
+        document.body ? (document.body.scrollTop || 0) : 0
+      );
+    }
 
     function getPtrBar() {
       var bar = document.getElementById("mt-ptr-bar");
@@ -10967,10 +10970,21 @@
       return false;
     }
 
+    function resetBar() {
+      startY = 0;
+      pulling = false;
+      pullDist = 0;
+      var bar = document.getElementById("mt-ptr-bar");
+      if (bar && !refreshing) {
+        bar.style.transition = "height 0.2s ease";
+        bar.style.height = "0px";
+      }
+    }
+
     window.addEventListener("touchstart", function (e) {
       if (refreshing || mtActiveCustomerTab !== "feed" || isAnyModalVisible()) return;
       if (!e.touches || e.touches.length !== 1) return;
-      if ((window.scrollY || window.pageYOffset || 0) > 2) return;
+      if (getScrollTop() > 2) { startY = 0; return; }
       startY = e.touches[0].clientY;
       startX = e.touches[0].clientX;
       pulling = false;
@@ -10980,12 +10994,13 @@
     window.addEventListener("touchmove", function (e) {
       if (refreshing || !startY || mtActiveCustomerTab !== "feed" || isAnyModalVisible()) return;
       if (!e.touches || e.touches.length !== 1) return;
+      if (getScrollTop() > 2) { resetBar(); return; }
       var dy = e.touches[0].clientY - startY;
       var dx = e.touches[0].clientX - startX;
       if (!pulling) {
-        if (dy > 10 && Math.abs(dy) > Math.abs(dx) && (window.scrollY || window.pageYOffset || 0) <= 2) {
+        if (dy > 14 && Math.abs(dy) > Math.abs(dx)) {
           pulling = true;
-        } else if (Math.abs(dx) > 10 || dy < -5) {
+        } else if (Math.abs(dx) > 10 || dy < -4) {
           startY = 0;
           return;
         } else {
@@ -10993,8 +11008,7 @@
         }
       }
       if (pulling && dy > 0) {
-        if (e.cancelable) e.preventDefault();
-        pullDist = Math.min(82, Math.round(dy * 0.45));
+        pullDist = Math.min(78, Math.round(dy * 0.45));
         var bar = getPtrBar();
         if (bar) {
           bar.style.transition = "none";
@@ -11004,8 +11018,10 @@
             pill.textContent = pullDist >= THRESHOLD ? "🔄 လွှတ်လိုက်ပါ — အသစ်ပြန်စီမည်" : "↓ အောက်သို့ဆွဲချ၍ အသစ်ပြန်စီမည်";
           }
         }
+      } else if (dy <= 0) {
+        resetBar();
       }
-    }, { passive: false });
+    }, { passive: true });
 
     window.addEventListener("touchend", function () {
       startY = 0;
@@ -11033,6 +11049,8 @@
       }
       pullDist = 0;
     }, { passive: true });
+
+    window.addEventListener("touchcancel", resetBar, { passive: true });
   })();
 
   var mtYtObserver = null;
