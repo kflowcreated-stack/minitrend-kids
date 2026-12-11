@@ -10806,6 +10806,28 @@
     renderCustomerFeed();
   };
 
+  function mtShuffleGroup(arr, avoidFirstId) {
+    var out = arr.slice();
+    for (var i = out.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = out[i]; out[i] = out[j]; out[j] = tmp;
+    }
+    if (out.length > 1 && avoidFirstId && out[0] && out[0].postId === avoidFirstId) {
+      var swapIdx = 1 + Math.floor(Math.random() * (out.length - 1));
+      var t = out[0]; out[0] = out[swapIdx]; out[swapIdx] = t;
+    }
+    return out;
+  }
+
+  function mtShuffleFeedPosts(posts, prevPinId, prevRegId) {
+    var pinned = [], regular = [];
+    for (var i = 0; i < posts.length; i++) {
+      if (posts[i] && posts[i].pinned) pinned.push(posts[i]);
+      else regular.push(posts[i]);
+    }
+    return mtShuffleGroup(pinned, prevPinId).concat(mtShuffleGroup(regular, prevRegId));
+  }
+
   window.mtLoadCustomerFeed = function (force) {
     var CACHE_KEY = "mt_feed_posts_cache_v1";
     var listEl = document.getElementById("mt-feed-list");
@@ -10865,6 +10887,153 @@
         }
       });
   };
+
+  window.mtRefreshCustomerFeed = function (onDone) {
+    var CACHE_KEY = "mt_feed_posts_cache_v1";
+    var prevPinId = "", prevRegId = "";
+    for (var i = 0; i < mtFeedPosts.length; i++) {
+      var item = mtFeedPosts[i];
+      if (!item) continue;
+      if (item.pinned && !prevPinId) prevPinId = item.postId || "";
+      if (!item.pinned && !prevRegId) prevRegId = item.postId || "";
+    }
+    var prevKey = mtFeedPosts.map(function (x) { return x && x.postId; }).sort().join(",");
+
+    if (typeof window.mtPauseAllFeedVideos === "function") window.mtPauseAllFeedVideos();
+    if (mtFeedPosts.length > 0) {
+      mtFeedPosts = mtShuffleFeedPosts(mtFeedPosts, prevPinId, prevRegId);
+      renderCustomerFeed();
+    }
+
+    var doneCalled = false;
+    function finish() {
+      if (doneCalled) return;
+      doneCalled = true;
+      if (typeof onDone === "function") onDone();
+    }
+    setTimeout(finish, 750);
+
+    var api = getApiUrl();
+    if (!api) { finish(); return; }
+
+    fetch(api + "?action=getFeedPosts&_t=" + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        var freshPosts = (res && res.ok && Array.isArray(res.posts)) ? res.posts : [];
+        if (freshPosts.length > 0) {
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(freshPosts)); } catch (e) {}
+          var freshKey = freshPosts.map(function (x) { return x && x.postId; }).sort().join(",");
+          mtFeedLoaded = true;
+          if (freshKey !== prevKey || mtFeedPosts.length === 0) {
+            mtFeedPosts = mtShuffleFeedPosts(freshPosts, prevPinId, prevRegId);
+            renderCustomerFeed();
+          }
+        }
+        finish();
+      })
+      .catch(function () { finish(); });
+  };
+
+  (function initFeedPullToRefresh() {
+    if (isAdminMode()) return;
+    if (!document.getElementById("mt-ptr-style")) {
+      var st = document.createElement("style");
+      st.id = "mt-ptr-style";
+      st.textContent = "html, body { overscroll-behavior-y: contain; }";
+      document.head.appendChild(st);
+    }
+
+    var startY = 0, startX = 0, pulling = false, pullDist = 0, refreshing = false;
+    var THRESHOLD = 54;
+
+    function getPtrBar() {
+      var bar = document.getElementById("mt-ptr-bar");
+      if (bar) return bar;
+      var listEl = document.getElementById("mt-feed-list");
+      if (!listEl || !listEl.parentNode) return null;
+      bar = document.createElement("div");
+      bar.id = "mt-ptr-bar";
+      bar.style.cssText = "height:0px;overflow:hidden;display:flex;align-items:center;justify-content:center;transition:height 0.18s ease;";
+      bar.innerHTML = '<div id="mt-ptr-pill" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-pink-50 text-pink-600 border border-pink-200 shadow-sm">↓ အောက်သို့ဆွဲချ၍ အသစ်ပြန်စီမည်</div>';
+      listEl.parentNode.insertBefore(bar, listEl);
+      return bar;
+    }
+
+    function isAnyModalVisible() {
+      var modals = document.querySelectorAll('[id$="-modal"]:not(.hidden)');
+      for (var i = 0; i < modals.length; i++) {
+        if (modals[i].offsetParent !== null) return true;
+      }
+      return false;
+    }
+
+    window.addEventListener("touchstart", function (e) {
+      if (refreshing || mtActiveCustomerTab !== "feed" || isAnyModalVisible()) return;
+      if (!e.touches || e.touches.length !== 1) return;
+      if ((window.scrollY || window.pageYOffset || 0) > 2) return;
+      startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
+      pulling = false;
+      pullDist = 0;
+    }, { passive: true });
+
+    window.addEventListener("touchmove", function (e) {
+      if (refreshing || !startY || mtActiveCustomerTab !== "feed" || isAnyModalVisible()) return;
+      if (!e.touches || e.touches.length !== 1) return;
+      var dy = e.touches[0].clientY - startY;
+      var dx = e.touches[0].clientX - startX;
+      if (!pulling) {
+        if (dy > 10 && Math.abs(dy) > Math.abs(dx) && (window.scrollY || window.pageYOffset || 0) <= 2) {
+          pulling = true;
+        } else if (Math.abs(dx) > 10 || dy < -5) {
+          startY = 0;
+          return;
+        } else {
+          return;
+        }
+      }
+      if (pulling && dy > 0) {
+        if (e.cancelable) e.preventDefault();
+        pullDist = Math.min(82, Math.round(dy * 0.45));
+        var bar = getPtrBar();
+        if (bar) {
+          bar.style.transition = "none";
+          bar.style.height = pullDist + "px";
+          var pill = document.getElementById("mt-ptr-pill");
+          if (pill) {
+            pill.textContent = pullDist >= THRESHOLD ? "🔄 လွှတ်လိုက်ပါ — အသစ်ပြန်စီမည်" : "↓ အောက်သို့ဆွဲချ၍ အသစ်ပြန်စီမည်";
+          }
+        }
+      }
+    }, { passive: false });
+
+    window.addEventListener("touchend", function () {
+      startY = 0;
+      if (!pulling) return;
+      pulling = false;
+      var bar = getPtrBar();
+      if (pullDist >= THRESHOLD) {
+        refreshing = true;
+        if (bar) {
+          bar.style.transition = "height 0.2s ease";
+          bar.style.height = "48px";
+          var pill = document.getElementById("mt-ptr-pill");
+          if (pill) pill.textContent = "🔄 အသစ်ပြန်စီနေပါသည်...";
+        }
+        window.mtRefreshCustomerFeed(function () {
+          refreshing = false;
+          if (bar) {
+            bar.style.transition = "height 0.22s ease";
+            bar.style.height = "0px";
+          }
+        });
+      } else if (bar) {
+        bar.style.transition = "height 0.2s ease";
+        bar.style.height = "0px";
+      }
+      pullDist = 0;
+    }, { passive: true });
+  })();
 
   var mtYtObserver = null;
   function mtPauseIframe(iframe) {
