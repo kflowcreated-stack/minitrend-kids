@@ -10819,13 +10819,31 @@
     return out;
   }
 
+  function mtGetLastTopIds() {
+    try {
+      var o = JSON.parse(localStorage.getItem("mt_feed_last_top") || "{}");
+      return { pin: o.pin || "", reg: o.reg || "" };
+    } catch (e) {
+      return { pin: "", reg: "" };
+    }
+  }
+
   function mtShuffleFeedPosts(posts, prevPinId, prevRegId) {
     var pinned = [], regular = [];
     for (var i = 0; i < posts.length; i++) {
       if (posts[i] && posts[i].pinned) pinned.push(posts[i]);
       else regular.push(posts[i]);
     }
-    return mtShuffleGroup(pinned, prevPinId).concat(mtShuffleGroup(regular, prevRegId));
+    var res = mtShuffleGroup(pinned, prevPinId).concat(mtShuffleGroup(regular, prevRegId));
+    try {
+      var newPin = "", newReg = "";
+      for (var k = 0; k < res.length; k++) {
+        if (res[k] && res[k].pinned && !newPin) newPin = res[k].postId || "";
+        if (res[k] && !res[k].pinned && !newReg) newReg = res[k].postId || "";
+      }
+      localStorage.setItem("mt_feed_last_top", JSON.stringify({ pin: newPin, reg: newReg }));
+    } catch (e) {}
+    return res;
   }
 
   window.mtLoadCustomerFeed = function (force) {
@@ -10833,6 +10851,7 @@
     var listEl = document.getElementById("mt-feed-list");
     if (mtFeedLoaded && !force) { renderCustomerFeed(); return; }
 
+    var lastTop = mtGetLastTopIds();
     var hasCached = false;
     var prevJson = "";
     if (!force) {
@@ -10841,7 +10860,7 @@
         if (rawCache) {
           var cachedPosts = JSON.parse(rawCache);
           if (Array.isArray(cachedPosts) && cachedPosts.length > 0) {
-            mtFeedPosts = cachedPosts;
+            mtFeedPosts = mtShuffleFeedPosts(cachedPosts, lastTop.pin, lastTop.reg);
             mtFeedLoaded = true;
             hasCached = true;
             prevJson = rawCache;
@@ -10869,14 +10888,14 @@
         } catch (e) {}
 
         mtFeedLoaded = true;
-        mtFeedPosts = freshPosts;
-
         if (!hasCached) {
+          mtFeedPosts = mtShuffleFeedPosts(freshPosts, lastTop.pin, lastTop.reg);
           renderCustomerFeed();
         } else if (freshJson !== prevJson) {
           var activeList = document.getElementById("mt-feed-list");
           var isPlayingVideo = !!(activeList && activeList.querySelector('iframe[data-mt-yt="1"]'));
           if (!isPlayingVideo) {
+            mtFeedPosts = mtShuffleFeedPosts(freshPosts, lastTop.pin, lastTop.reg);
             renderCustomerFeed();
           }
         }
