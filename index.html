@@ -11474,7 +11474,17 @@
       document.head.appendChild(st);
     }
     if (!document.getElementById("mt-astro-open-btn")) {
-      var pBtn = document.querySelector('#mt-feed-section button[onclick*="products"]');
+      var allBtns = document.querySelectorAll("button");
+      var pBtn = null;
+      for (var bi = 0; bi < allBtns.length; bi++) {
+        var bEl = allBtns[bi];
+        if (bEl.closest && (bEl.closest("#mt-bottom-nav") || bEl.closest("#mt-feed-list"))) continue;
+        var tx = bEl.textContent || "";
+        if (tx.indexOf("ပစ္စည်းများ") !== -1 && tx.indexOf("→") !== -1) {
+          pBtn = bEl;
+          break;
+        }
+      }
       if (pBtn && pBtn.parentNode) {
         var wrap = document.createElement("div");
         wrap.className = "flex items-center gap-1.5 shrink-0";
