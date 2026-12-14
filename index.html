@@ -11779,15 +11779,29 @@ window.mtCalcAstro = function() {
   }
   if (!modal) return;
 
+  var y = 0, m = 0, d = 0;
   var dateEl = modal.querySelector('input[type="date"]');
-  var dobVal = dateEl ? dateEl.value : '';
-  if (!dobVal) {
+  if (dateEl && dateEl.value) {
+    var parts = dateEl.value.split('-');
+    y = parseInt(parts[0], 10); m = parseInt(parts[1], 10); d = parseInt(parts[2], 10);
+  } else {
+    var allSels = modal.querySelectorAll('select');
+    for (var di = 0; di < allSels.length; di++) {
+      var svNum = parseInt(allSels[di].value, 10);
+      var stTxt = allSels[di].options[allSels[di].selectedIndex] ? allSels[di].options[allSels[di].selectedIndex].text : '';
+      if ((svNum >= 1900 && svNum <= 2100) || (parseInt(stTxt, 10) >= 1900 && parseInt(stTxt, 10) <= 2100)) {
+        y = svNum || parseInt(stTxt, 10);
+      } else if (stTxt.indexOf('ရက်') !== -1 || allSels[di].options.length >= 28) {
+        d = svNum || (allSels[di].selectedIndex + 1);
+      } else if (allSels[di].options.length === 12) {
+        m = (allSels[di].options[0].value === '0') ? (svNum + 1) : (svNum || (allSels[di].selectedIndex + 1));
+      }
+    }
+  }
+  if (!y || !m || !d) {
     alert('ကလေးရဲ့ မွေးနေ့ (ရက်/လ/နှစ်) ကို အရင်ရွေးချယ်ပေးပါနော်');
     return;
   }
-  var parts = dobVal.split('-');
-  var y = parseInt(parts[0], 10), m = parseInt(parts[1], 10), d = parseInt(parts[2], 10);
-  if (!y || !m || !d) return;
 
   var gender = 'boy';
   var gSel = modal.querySelector('select[id*="gender"], select[name*="gender"]');
